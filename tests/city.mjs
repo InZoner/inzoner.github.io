@@ -177,18 +177,20 @@ try {
 
   /* the battery must EARN its place — this is what makes the toggle meaningful */
   await openPage();
+  const idle = await k();
+  ok('battery is idle by default (arbitrage is a discovery, not a default)', idle.cycN < 1,
+    idle.cycN.toFixed(1) + ' cycles, ' + idle.arb.toFixed(0) + ' MWh bought');
+  await setToggle('tArb', true);
   const withArb = await k();
-  ok('battery runs real cycles in a week', withArb.cycN > 5, withArb.cycN.toFixed(1) + ' cycles');
-  ok('battery buys cheap night power', withArb.arb > 500, withArb.arb.toFixed(0) + ' MWh');
-  await setToggle('tArb', false);
-  const noArb = await k();
-  ok('night arbitrage measurably cuts system cost', noArb.cost > withArb.cost + 1,
-    `${withArb.cost.toFixed(1)} → ${noArb.cost.toFixed(1)} €/MWh with arbitrage off`);
+  ok('turning arbitrage on buys cheap night power', withArb.arb > 500, withArb.arb.toFixed(0) + ' MWh');
+  ok('…and the battery runs real cycles', withArb.cycN > 5, withArb.cycN.toFixed(1) + ' cycles');
+  ok('…and visibly cuts system cost', withArb.cost < idle.cost - 1,
+    `${idle.cost.toFixed(1)} → ${withArb.cost.toFixed(1)} €/MWh`);
   await plantToggle('bessOn', false);
   const noBess = await k();
-  ok('switching the battery off costs even more', noBess.cost > noArb.cost,
-    `${noArb.cost.toFixed(1)} → ${noBess.cost.toFixed(1)} €/MWh with no battery`);
-  ok('…and the battery never charges then', noBess.cycN === 0, String(noBess.cycN));
+  ok('switching the battery off costs even more', noBess.cost > withArb.cost,
+    `${withArb.cost.toFixed(1)} → ${noBess.cost.toFixed(1)} €/MWh`);
+  ok('…and nothing charges without it', noBess.cycN === 0, String(noBess.cycN));
 
   /* ---------------- demand side ---------------- */
   section('Demand side');
@@ -309,6 +311,31 @@ try {
   ok('no control overflows its panel', layout.overflow.length === 0, layout.overflow.join(','));
   ok('no toggle label truncated', layout.trunc.length === 0, layout.trunc.join(','));
   ok('every control has a tooltip', layout.noTip.length === 0, layout.noTip.join(','));
+
+  /* ---------------- teacher presets ---------------- */
+  section('Teacher presets');
+  await openPage();
+  const presetBtn = i => `.presets .presetbtn:nth-of-type(${i})`;
+  await page.evaluate(() => window.GS2.applyPreset(window.GS2.presets[0])); await settle(250);
+  const pBase = await k();
+  ok('baseline runs coal and is dirty', pBase.co2 > 400, base.co2.toFixed(0) + ' g/kWh');
+  ok('…and the coal tile deliberately sits ON', await page.evaluate(() =>
+    [...document.querySelectorAll('#plantTogs .systog')]
+      .find(t => t.querySelector('input').dataset.key === 'coalOn')
+      .classList.contains('on')));
+  await page.evaluate(() => window.GS2.applyPreset(window.GS2.presets[1])); await settle(250);
+  const exit = await k();
+  ok('coal exit halves the carbon', exit.co2 < pBase.co2 * 0.6,
+    `${pBase.co2.toFixed(0)} → ${exit.co2.toFixed(0)} g/kWh`);
+  ok('…and the UI follows the preset (PV slider moved)', await page.textContent('#vPv') === '150',
+    await page.textContent('#vPv'));
+  await page.evaluate(() => window.GS2.applyPreset(window.GS2.presets[2])); await settle(250);
+  const dunk = await k();
+  ok('dunkelflaute preset collapses the renewable share', dunk.res < 20, dunk.res.toFixed(0) + '%');
+  await page.evaluate(() => window.GS2.applyPreset(window.GS2.presets[3])); await settle(250);
+  const full = await k();
+  ok('100% RES attempt without imports shows blackouts', full.un > 10, full.un.toFixed(1) + '% unserved');
+  ok('…with almost no carbon', full.co2 < 60, full.co2.toFixed(0) + ' g/kWh');
 
   /* ---------------- language & URL ---------------- */
   section('Language & shareable state');

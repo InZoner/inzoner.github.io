@@ -195,11 +195,18 @@
     <div class="sysgrid one">
       <div class="systog" data-tip="dunkel"><svg class="ic"><use href="#i-wind-turbine"/></svg><span data-k="dunkelLabel">Дункелфлауте (мрачно, тихо)</span><input type="checkbox" id="tDunkel"><i class="sw"></i></div>
       <div class="systog" data-tip="syncon"><svg class="ic"><use href="#i-grid"/></svg><span data-k="synLabel">Синхронен компенсатор</span><input type="checkbox" id="tSyn"><i class="sw"></i></div>
-      <div class="systog" data-tip="arb"><svg class="ic"><use href="#i-battery-storage"/></svg><span data-k="arbLabel">Батерия: нощен арбитраж</span><input type="checkbox" id="tArb" checked><i class="sw"></i></div>
+      <div class="systog" data-tip="arb"><svg class="ic"><use href="#i-battery-storage"/></svg><span data-k="arbLabel">Батерия: нощен арбитраж</span><input type="checkbox" id="tArb"><i class="sw"></i></div>
     </div>
     <div class="weeknav">
       <button class="pbtn small" id="wkCold" data-k="wkCold">Студена седмица</button>
       <button class="pbtn small" id="wkMild" data-k="wkMild">Мека седмица</button>
+    </div>
+    <div class="presets">
+      <div class="ptitle" data-k="presets">Готови сценарии</div>
+      <button class="pbtn small presetbtn">Базова линия</button>
+      <button class="pbtn small presetbtn">Изход от въглищата</button>
+      <button class="pbtn small presetbtn">Дункелфлауте</button>
+      <button class="pbtn small presetbtn">100% ВЕИ опит</button>
     </div>
     <div class="ctitle" style="margin-top:10px"><span data-k="missions">Мисии</span><button class="info" data-tip="missions" aria-label="i">i</button></div>
     <div class="missions" id="missions"></div>
@@ -236,6 +243,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=10"></script>
 <script src="icons.js?v=10"></script>
-<script src="city.js?v=13"></script>
+<script src="city.js?v=14"></script>
 </body>
 </html>

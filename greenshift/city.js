@@ -36,7 +36,7 @@ const WEEK_LEN=168;
 /* ---------- state ---------- */
 const DEF={pvMW:60,windMW:40,hydroMW:8,chpMW:60,coalMW:0,bessMWh:120,importCap:80,windSite:3.0,
            hpShare:30,evShare:10,v2g:false,dr:false,dunkel:false,syncon:false,
-           pvOn:true,windOn:true,hydroOn:true,chpOn:true,coalOn:false,bessOn:true,arb:true};
+           pvOn:true,windOn:true,hydroOn:true,chpOn:true,coalOn:false,bessOn:true,arb:false};
 const state=Object.assign({},DEF);
 
 /* ---------- wind resource ---------- */
@@ -169,7 +169,7 @@ const EN={unserved:'Unserved demand',co2:'CO₂ intensity',res:'Renewable share'
   pin:'📌 Pin this',cmpHint:'Pin a configuration, then change something — you will see the delta.',
   plants:'Plants',sizes:'Capacities',demand:'Demand',scenario:'Scenario',missions:'Missions',
   v2gLabel:'V2G from cars',drLabel:'Peak shaving',dunkelLabel:'Dunkelflaute (dark, calm)',synLabel:'Synchronous condenser',arbLabel:'Battery: night arbitrage',cyc:'Battery cycles / grid charge',
-  wkCold:'Cold week',wkMild:'Mild week',coalTag:'COAL',gasTag:'GAS',
+  wkCold:'Cold week',wkMild:'Mild week',presets:'Ready scenarios',coalTag:'COAL',gasTag:'GAS',
   weektitle:'Week — generation and demand (MW)',
   freqtitle:'Frequency — islanded RoCoF after losing the largest unit (Hz/s)',
   pv:'PV',wind:'Wind',hydro:'Hydro',coal:'Coal',gas:'Gas',batt:'Battery',v2gL:'V2G',imp:'Import',un:'Unserved',load:'Demand'};
@@ -239,6 +239,8 @@ const TIPS={
 
 const tipsFor=l=>TIPS[l==='en'?'en':'bg'];
 
+const PRESET_BTNS=[];
+
 let tipEl=null;
 function showTip(el){const key=el.dataset.tip,t=tipsFor(lang)[key];if(!t)return;
   tipEl.textContent=t;tipEl.style.display='block';
@@ -246,6 +248,30 @@ function showTip(el){const key=el.dataset.tip,t=tipsFor(lang)[key];if(!t)return;
   tipEl.style.left=Math.max(8,Math.min(r.left+r.width/2-tipEl.offsetWidth/2,innerWidth-tipEl.offsetWidth-8))+'px';
   tipEl.style.top=(r.bottom+8+tipEl.offsetHeight>innerHeight?r.top-tipEl.offsetHeight-8:r.bottom+8)+'px';}
 const hideTip=()=>{if(tipEl)tipEl.style.display='none';};
+
+/* ---------- teacher presets ---------- */
+const PRESETS=[
+ {id:'pBase', bg:'Базова линия', en:'Baseline',
+  set:{pvMW:60,windMW:40,hydroMW:8,chpMW:60,coalMW:60,bessMWh:40,importCap:80,hpShare:30,evShare:10,
+       v2g:false,dr:false,dunkel:false,syncon:false,arb:false,pvOn:true,windOn:true,hydroOn:true,
+       chpOn:true,coalOn:true,bessOn:true}},
+ {id:'pExit', bg:'Изход от въглищата', en:'Coal exit',
+  set:{pvMW:150,windMW:100,hydroMW:12,chpMW:60,coalMW:0,bessMWh:200,importCap:80,hpShare:30,evShare:10,
+       v2g:true,dr:true,dunkel:false,syncon:true,arb:false,pvOn:true,windOn:true,hydroOn:true,
+       chpOn:true,coalOn:false,bessOn:true}},
+ {id:'pDunkel', bg:'Дункелфлауте', en:'Dunkelflaute',
+  set:{pvMW:150,windMW:100,hydroMW:8,chpMW:60,coalMW:0,bessMWh:100,importCap:80,hpShare:50,evShare:20,
+       v2g:true,dr:false,dunkel:true,syncon:false,arb:false,pvOn:true,windOn:true,hydroOn:true,
+       chpOn:true,coalOn:false,bessOn:true}},
+ {id:'pFull', bg:'100% ВЕИ опит', en:'100% RES attempt',
+  set:{pvMW:300,windMW:300,hydroMW:20,chpMW:60,coalMW:0,bessMWh:400,importCap:0,hpShare:30,evShare:10,
+       v2g:true,dr:true,dunkel:false,syncon:true,arb:false,pvOn:true,windOn:true,hydroOn:true,
+       chpOn:false,coalOn:false,bessOn:true}}];
+
+function applyPreset(p){
+  Object.assign(state,p.set);
+  syncUI(); refresh();
+}
 
 /* ---------- missions ---------- */
 function missions(K){
@@ -576,7 +602,7 @@ function buildPlants(){
 }
 
 function boot(){
-  tipEl=$('#tip'); buildScene(); buildPlants(); loadURL(); syncUI();
+  tipEl=$('#tip'); PRESET_BTNS.push(...$$('.presetbtn')); buildScene(); buildPlants(); loadURL(); syncUI();
   bindRange('sPv','pvMW','vPv');bindRange('sWind','windMW','vWind');bindRange('sHydro','hydroMW','vHydro');
   bindRange('sChp','chpMW','vChp');bindRange('sCoal','coalMW','vCoal');bindRange('sBess','bessMWh','vBess');
   bindRange('sImp','importCap','vImp');bindRange('sHp','hpShare','vHp');bindRange('sEv','evShare','vEv');
@@ -596,6 +622,10 @@ function boot(){
     $('#playBtn').textContent=playing?'❚❚':'▶';$('#playBtn').classList.toggle('on',playing);});
   $$('.spd').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.h;
     $$('.spd').forEach(x=>x.classList.remove('active'));b.classList.add('active');}));
+  PRESET_BTNS.forEach((b,idx)=>{
+    b.textContent=lang==='bg'?PRESETS[idx].bg:PRESETS[idx].en;
+    b.addEventListener('click',()=>applyPreset(PRESETS[idx]));
+  });
   $('#wkCold').addEventListener('click',()=>{state.dunkel=true;$('#tDunkel').checked=true;refresh();});
   $('#wkMild').addEventListener('click',()=>{state.dunkel=false;$('#tDunkel').checked=false;refresh();});
   $('#btnPin').addEventListener('click',()=>{pin={txt:`${fmt(K.unPct,1)}% · ${fmt(K.co2)} g · ${fmt(K.cost)} €/MWh`,
@@ -606,6 +636,7 @@ function boot(){
     $$('[data-k2]').forEach(e=>{const m={pv:'pv',wind:'wind',hydro:'hydro',gas:'gas',coal:'coal',batt:'batt'};
       e.textContent=labels()[e.dataset.k2];});
     $('#days').innerHTML=[1,2,3,4,5,6,7].map(d=>`<span>${lang==='bg'?'ден':'day'} ${d}</span>`).join('');
+    PRESET_BTNS.forEach((b,idx)=>{b.textContent=lang==='bg'?PRESETS[idx].bg:PRESETS[idx].en;});
     document.documentElement.lang=lang;refresh();});
 
   $('#fullBtn').addEventListener('click',()=>document.body.classList.toggle('present'));
@@ -627,7 +658,7 @@ function boot(){
   });
 
   syncSwitches(); refresh(); requestAnimationFrame(tick);
-  window.GS2={simulate,state,kpis,get result(){return RES;},get k(){return K;},missions,
+  window.GS2={simulate,state,kpis,presets:PRESETS,applyPreset,get result(){return RES;},get k(){return K;},missions,
     setHour:v=>{hourIdx=v;$('#scrub').value=String(v);renderScene(v);}};
 }
 
