@@ -332,7 +332,7 @@ function renderMetrics() {
   $('#mRes').textContent = fmt(K.res) + ' %';
   $('#mResSub').textContent = fmt(K.curtTWh, 2) + ' TWh отрязано';
   $('#mNuc').textContent = fmt(K.nucPct) + ' %';
-  $('#mNucSub').textContent = fmt(K.nucPct * 0.38, 0) + ' TWh · 2×1000' + (st.smrMW ? ' + ' + st.smrMW + ' SMR' : '');
+  $('#mNucSub').textContent = fmt(K.genTWh * K.nucPct / 100, 0) + ' TWh · 2×1000 MW' + (st.smrMW ? ' + ' + st.smrMW + ' MW SMR' : '');
   $('#mUnserved').textContent = K.unPct < 0.05 ? '0 %' : fmt(K.unPct, 2) + ' %';
   $('#mUnserved').style.color = K.unPct > 1 ? '#ff6b6e' : (K.unPct > 0.1 ? '#ffb648' : '');
   $('#mUnservedSub').textContent = `пик ${fmt(K.peakUn, 0)} MW · ${fmt(K.unTWh, 2)} TWh`;
@@ -401,7 +401,7 @@ function renderScene(k) {
   $('#lWind').textContent = fmt(h.wind); $('#lBatt').textContent = fmt(h.batt);
   $('#lExp').textContent = fmt(h.exp);
   const d = new Date(Date.UTC(2020, 0, 1) + h.i * 3600e3);
-  $('#nowDate').textContent = `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.2020`;
+  $('#nowDate').textContent = `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.2020`;
   $('#nowHod').textContent = String(h.hod).padStart(2, '0') + ':00';
 }
 
