@@ -186,3 +186,32 @@ body.present .exitpresent{display:block}
 .mcard.ok .mt{color:#3ddc84}
 .mcard .md{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 body.present .missions{display:none}
+
+/* ================= Level 2 — City ================= */
+.lvlink{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line)}
+.lvlink:hover{color:var(--brand)}
+.cityscene{aspect-ratio:900/500}
+.numgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.numgrid .ctrl{font-size:12.5px}
+.numgrid .ctrl span{display:flex;justify-content:space-between;gap:6px;min-width:0}
+.numgrid .ctrl span b{color:var(--brand);font-variant-numeric:tabular-nums}
+.weeknav{display:flex;gap:8px;margin-top:8px}
+.weeknav .pbtn{flex:1}
+.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;
+  color:var(--muted);padding:0 2px;margin-top:2px}
+.timebar{margin-top:12px}
+.mrow{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.35;
+  background:#131c26;border:1px solid var(--line);border-radius:9px;padding:7px 9px;margin-bottom:6px;color:var(--muted)}
+.mrow.ok{background:#0f1c16;border-color:#1f5138;color:#9fe7bb}
+.mchk{color:#6f7d8c;flex:0 0 auto}
+.mrow.ok .mchk{color:#3ddc84}
+.metrics.env{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:8px}
+.metrics.env .m{border-top:1px dashed var(--line);padding-top:8px}
+.lg.bad::before{background:#e5484d}.lg.ok::before{background:#3ddc84}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+#turbines .rotor{transform-box:fill-box;transform-origin:center}
+#playBtn.on{background:#14301f;border-color:#2fd27e;color:#3ddc84}
+@media(max-width:900px){
+  .cityscene{aspect-ratio:900/560}
+  .charts{grid-template-columns:1fr}
+}

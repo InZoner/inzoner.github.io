@@ -1,0 +1,289 @@
+#!/usr/bin/env node
+/**
+ * GreenShift — Level 2 (City) contract tests.
+ * Same doctrine as tests/run.mjs: every control must change BOTH a number and the
+ * matching visual, plus engine invariants (per-hour energy balance, SoC bounds).
+ *
+ * Run: npm run test:city      (SITE=https://inzoner.github.io/greenshift for prod)
+ */
+import { chromium } from 'playwright-core';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = Number(process.env.PORT || 8782);
+const SITE = process.env.SITE || '';
+const CHROME = process.env.CHROME ||
+  `${process.env.HOME}/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome`;
+
+const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
+  '.css':'text/css; charset=utf-8', '.png':'image/png', '.svg':'image/svg+xml' };
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
+  let f = path.join(ROOT, decodeURIComponent(url.pathname));
+  if (f.endsWith('/')) f = path.join(f, 'index.html');
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('nf'); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  fs.createReadStream(f).pipe(res);
+});
+
+let pass = 0; const fails = [];
+const ok = (n, c, d = '') => { if (c) { pass++; console.log(`  ✓ ${n}`); }
+  else { fails.push(`${n}${d ? ' — ' + d : ''}`); console.log(`  ✗ ${n}${d ? ' — ' + d : ''}`); } };
+const section = t => console.log(`\n▸ ${t}`);
+
+let browser, page, errors = [];
+let BASE = '';
+const WATCHDOG = setTimeout(() => { console.error('\nWATCHDOG 240s'); process.exit(3); }, 240000);
+WATCHDOG.unref?.();
+
+async function openPage() {
+  if (page) await page.context().close();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1400 } });
+  page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(15000);
+  page.on('pageerror', e => errors.push(String(e.message || e)));
+  page.on('console', m => { const t = m.text();
+    if (m.type() === 'error' && !/Failed to load resource/.test(t)) errors.push('console: ' + t); });
+  page.on('response', r => { if (r.status() === 404 && !/favicon\.ico$/.test(r.url())) errors.push('404 ' + r.url()); });
+  await page.goto(`${BASE}/city.html?t=${Date.now()}`, { waitUntil: 'load' });
+  await page.waitForFunction('window.GS2 && window.GS2.result', null, { timeout: 15000 });
+  await page.bringToFront();
+  await page.waitForTimeout(200);
+}
+const settle = (ms = 160) => page.waitForTimeout(ms);
+
+const k = () => page.evaluate(() => {
+  const q = window.GS2.k;
+  return { un: q.unPct, co2: q.co2, res: q.res, cost: q.cost, rocof: q.maxRocof,
+    H: q.inertia, curt: q.curt, imp: q.impPct, pm: q.pm, land: q.land, hh: q.hhBill, shed: q.shedH };
+});
+const hours = () => page.evaluate(() => window.GS2.result.hours.map(h => ({ ...h })));
+const setRange = async (id, v) => { await page.evaluate(([i, val]) => {
+  const e = document.getElementById(i); e.value = String(val);
+  e.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]); await settle(); };
+const setToggle = async (id, on) => { await page.evaluate(([i, v]) => {
+  const e = document.getElementById(i); e.checked = v;
+  e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, on]); await settle(); };
+const plantToggle = async (key, on) => { await page.evaluate(([kk, v]) => {
+  const e = [...document.querySelectorAll('#plantTogs input')].find(x => x.dataset.key === kk);
+  e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [key, on]); await settle(); };
+
+try {
+  browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'], timeout: 20000 });
+  if (!SITE) await new Promise((res, rej) => { server.once('error', rej); server.listen(PORT, '127.0.0.1', res); });
+  BASE = SITE || `http://127.0.0.1:${PORT}/greenshift`;
+
+  /* ---------------- boot ---------------- */
+  section('Boot & integrity');
+  await openPage();
+  ok('page title is Level 2', (await page.title()).includes('Ниво 2'), await page.title());
+  ok('engine hook present', await page.evaluate(() => typeof window.GS2 === 'object'));
+  const H = await hours();
+  ok('168 hourly records', H.length === 168, String(H.length));
+
+  /* energy balance every hour */
+  const balErr = await page.evaluate(() => {
+    let worst = 0;
+    for (const h of window.GS2.result.hours) {
+      /* batt > 0 = discharge (a source), batt < 0 = charging (a sink); cur = curtailed */
+      const supply = h.pv + h.wind + h.hydro + h.gas + h.coal + h.imp + h.v2g;
+      worst = Math.max(worst, Math.abs(supply + h.batt + h.un - h.cur - h.dem));
+    }
+    return worst;
+  });
+  ok('energy balance closes every hour (±0.01 MW)', balErr < 0.01, balErr.toFixed(4) + ' MW');
+
+  const socOK = await page.evaluate(() => {
+    const cap = window.GS2.state.bessOn ? window.GS2.state.bessMWh * 0.9 : 0;
+    return window.GS2.result.hours.every(h => h.soc >= -1e-9 && h.soc <= cap + 1e-6);
+  });
+  ok('battery SoC stays within [0, usable capacity]', socOK);
+
+  /* ---------------- generation controls ---------------- */
+  section('Generation controls — number AND visual');
+  const base = await k();
+  await setRange('sPv', 250);
+  const pvHi = await k(), hPV = (await hours())[38];
+  ok('PV slider raises solar output', hPV.pv > 20, `${hPV.pv.toFixed(0)} MW at 14:00`);
+  ok('…and the solar label follows', (await page.textContent('#labSolar')).includes('MW'));
+  ok('…and the panels brighten', await page.evaluate(() =>
+    document.querySelector('.pvcell').getAttribute('fill') !== '#1b3a4f'));
+  ok('…and RES share rises', pvHi.res > base.res, `${base.res.toFixed(0)}% → ${pvHi.res.toFixed(0)}%`);
+
+  await setRange('sWind', 250);
+  const hW = (await hours())[38];
+  const spin = await page.evaluate(() => { window.GS2.setHour(38);
+    return document.querySelector('#turbines .rotor').style.animation; });
+  ok('wind slider raises wind output', hW.wind > 0, `${hW.wind.toFixed(1)} MW`);
+  ok('…and turbines spin', /spin/.test(spin || ''), spin || 'none');
+
+  await setRange('sHydro', 20);
+  ok('hydro slider raises hydro output', (await hours())[100].hydro > 10,
+    (await hours())[100].hydro.toFixed(1) + ' MW');
+
+  await setRange('sPv', 0); await setRange('sWind', 0);
+  const gLo = (await hours())[100].gas;
+  await setRange('sChp', 100);
+  const gHi = (await hours())[100].gas;
+  ok('gas CHP slider raises gas output', gHi > gLo + 10,
+    `${gLo.toFixed(0)} → ${gHi.toFixed(0)} MW`);
+
+  /* ---------------- coal: the dirty fallback ---------------- */
+  section('Coal — the honest trade-off');
+  await openPage();
+  const beforeCoal = await k();
+  await setRange('sCoal', 60);
+  const afterCoal = await k();
+  ok('coal slider switches the unit on', await page.evaluate(() => window.GS2.state.coalOn));
+  ok('coal raises CO₂ intensity', afterCoal.co2 > beforeCoal.co2 + 100,
+    `${beforeCoal.co2.toFixed(0)} → ${afterCoal.co2.toFixed(0)} g/kWh`);
+  ok('coal raises PM2.5 index', afterCoal.pm > beforeCoal.pm * 1.5,
+    `${beforeCoal.pm.toFixed(0)} → ${afterCoal.pm.toFixed(0)}`);
+  const smoke = await page.evaluate(() => { window.GS2.setHour(100);
+    return Math.max(...[...document.querySelectorAll('#coalSmoke .smk')]
+      .map(c => +c.getAttribute('opacity'))); });
+  ok('coal stack emits visible smoke', smoke > 0.05, smoke.toFixed(2));
+  await setRange('sCoal', 0);
+  ok('coal off restores clean CO₂', Math.abs((await k()).co2 - beforeCoal.co2) < 1,
+    (await k()).co2.toFixed(0) + ' g/kWh');
+
+  /* ---------------- storage & imports ---------------- */
+  section('Storage & imports');
+  await setRange('sPv', 250); await setRange('sBess', 300);
+  const socMid = (await hours())[38].soc;
+  ok('battery charges from midday surplus', socMid > 5, socMid.toFixed(0) + ' MWh');
+  const bars = await page.evaluate(() => { window.GS2.setHour(38);
+    return [...document.querySelectorAll('#bessBoxes rect[id^=soc]')].map(r => +r.getAttribute('height')); });
+  ok('…and the containers visibly fill', Math.max(...bars) > 2, bars.map(b => b.toFixed(1)).join(','));
+  await setRange('sImp', 0);
+  ok('import cap 0 forces local supply', (await k()).imp < 30, (await k()).imp.toFixed(0) + '%');
+
+  /* ---------------- demand side ---------------- */
+  section('Demand side');
+  await openPage();
+  const d0 = (await hours()).reduce((a, h) => a + h.dem, 0);
+  await setRange('sHp', 100);
+  const d1 = (await hours()).reduce((a, h) => a + h.dem, 0);
+  ok('heat pumps raise weekly demand', d1 > d0 * 1.05, `${(d0/1000).toFixed(1)} → ${(d1/1000).toFixed(1)} GWh`);
+  await openPage();
+  const e0 = (await hours()).reduce((a, h) => a + h.dem, 0);
+  await setRange('sEv', 100);
+  ok('EVs raise weekly demand', (await hours()).reduce((a, h) => a + h.dem, 0) > e0,
+    `${(e0/1000).toFixed(2)} GWh → ${((await hours()).reduce((a,h)=>a+h.dem,0)/1000).toFixed(2)} GWh`);
+  await openPage();
+  const dr0 = (await hours()).reduce((a, h) => a + (h.hod >= 18 && h.hod < 21 ? h.dem : 0), 0);
+  await setToggle('tDr', true);
+  const dr1 = (await hours()).reduce((a, h) => a + (h.hod >= 18 && h.hod < 21 ? h.dem : 0), 0);
+  ok('peak shaving cuts the 18–21h load', dr1 < dr0 * 0.98, `${(dr0/1000).toFixed(2)} → ${(dr1/1000).toFixed(2)} GWh`);
+  await setToggle('tDr', false);
+  await plantToggle('hydroOn', false); await plantToggle('chpOn', false);
+  await setToggle('tV2g', true); await setRange('sEv', 60);
+  ok('V2G turns cars into a source', (await hours()).some(h => h.v2g > 0.1),
+    (await hours()).reduce((a, h) => a + h.v2g, 0).toFixed(0) + ' MWh over the week');
+
+  /* ---------------- frequency ---------------- */
+  section('Frequency & inertia');
+  await openPage();
+  const fBase = await k();
+  await setToggle('tSyn', true);
+  const fSyn = await k();
+  ok('synchronous condenser lowers islanded RoCoF', fSyn.rocof < fBase.rocof,
+    `${fBase.rocof.toFixed(1)} → ${fSyn.rocof.toFixed(1)} Hz/s`);
+  ok('…and raises inertia constant H', fSyn.H > fBase.H, `${fBase.H.toFixed(1)} → ${fSyn.H.toFixed(1)} s`);
+  await setToggle('tSyn', false);
+  await plantToggle('chpOn', false); await plantToggle('hydroOn', false);
+  const fInv = await k();
+  ok('all-inverter system has near-zero inertia', fInv.H < 0.2, fInv.H.toFixed(2) + ' s');
+  ok('…and a dangerous RoCoF', fInv.rocof > 10, fInv.rocof.toFixed(1) + ' Hz/s');
+  ok('…and cannot meet the load (imports capped)', fInv.un > 1, fInv.un.toFixed(1) + '% unserved');
+
+  /* ---------------- scenarios ---------------- */
+  section('Dunkelflaute scenario');
+  await openPage();
+  await setRange('sPv', 300); await setRange('sWind', 300);
+  const mild = await k();
+  await setToggle('tDunkel', true);
+  const dark = await k();
+  ok('dunkelflaute cuts renewable share', dark.res < mild.res * 0.7,
+    `${mild.res.toFixed(0)}% → ${dark.res.toFixed(0)}%`);
+  ok('…and raises CO₂ (gas/imports take over)', dark.co2 > mild.co2, `${mild.co2.toFixed(0)} → ${dark.co2.toFixed(0)} g/kWh`);
+
+  /* ---------------- missions ---------------- */
+  section('Missions');
+  await openPage();
+  await setRange('sPv', 300); await setRange('sWind', 300);
+  await setRange('sBess', 400); await setToggle('tSyn', true);
+  const done = await k();
+  const ms = await page.evaluate(() => [...document.querySelectorAll('.mrow')]
+    .map(r => r.className.includes('ok')));
+  ok('maxed-out RES+storage+syncon passes all three missions', ms.every(Boolean),
+    JSON.stringify({ un: +done.un.toFixed(2), co2: Math.round(done.co2), res: Math.round(done.res), rocof: +done.rocof.toFixed(1) }));
+  ok('…serving the whole week', done.un < 1);
+  ok('…with RES ≥ 40%', done.res >= 40, done.res.toFixed(0) + '%');
+  ok('…and islanded RoCoF ≤ 5 Hz/s', done.rocof <= 5, done.rocof.toFixed(1) + ' Hz/s');
+
+  /* ---------------- visuals & layout ---------------- */
+  section('Visuals & layout');
+  ok('week chart renders stacked layers', await page.evaluate(() =>
+    document.querySelectorAll('#weekChart path').length >= 9));
+  ok('frequency chart renders a line', await page.evaluate(() =>
+    document.querySelectorAll('#freqChart path').length >= 1));
+  const sky = await page.evaluate(() => { window.GS2.setHour(3); const a = document.getElementById('skyTop').getAttribute('stop-color');
+    window.GS2.setHour(13); const b = document.getElementById('skyTop').getAttribute('stop-color'); return a !== b; });
+  ok('sky changes between night and midday', sky);
+  ok('clock follows the scrubber', await page.evaluate(() => { window.GS2.setHour(30);
+    return document.getElementById('nowHod').textContent === '06:00'; }),
+    await page.textContent('#nowHod'));
+
+  const layout = await page.evaluate(() => {
+    const res = { overflow: [], trunc: [], noTip: [] };
+    document.querySelectorAll('.cgroup').forEach(c => {
+      const cr = c.getBoundingClientRect();
+      c.querySelectorAll('.ctrl,.systog,.pbtn').forEach(e => {
+        const r = e.getBoundingClientRect();
+        if (r.right > cr.right + 1 || r.left < cr.left - 1) res.overflow.push(e.textContent.trim().slice(0, 18));
+      });
+      c.querySelectorAll('.systog span').forEach(s => {
+        if (s.scrollWidth > s.clientWidth + 1) res.trunc.push(s.textContent.trim()); });
+      c.querySelectorAll('label.ctrl,.systog').forEach(l => {
+        if (!l.dataset.tip && !l.querySelector('.info')) res.noTip.push(l.textContent.trim().slice(0, 22)); });
+    });
+    return res;
+  });
+  ok('no control overflows its panel', layout.overflow.length === 0, layout.overflow.join(','));
+  ok('no toggle label truncated', layout.trunc.length === 0, layout.trunc.join(','));
+  ok('every control has a tooltip', layout.noTip.length === 0, layout.noTip.join(','));
+
+  /* ---------------- language & URL ---------------- */
+  section('Language & shareable state');
+  await page.click('#langBtn'); await settle(200);
+  ok('EN switch translates the UI', (await page.textContent('.ctitle span')).includes('Plants'),
+    await page.textContent('.ctitle span'));
+  await page.click('#langBtn'); await settle(150);
+  await setRange('sCoal', 40); await setToggle('tDunkel', true);
+  const url = page.url();
+  await openPage();
+  await page.goto(url); await page.waitForFunction('window.GS2 && window.GS2.k', null, { timeout: 15000 });
+  await settle(250);
+  ok('shared URL restores the configuration',
+    await page.evaluate(() => window.GS2.state.coalMW === 40 && window.GS2.state.dunkel === true),
+    JSON.stringify(await page.evaluate(() => ({ coal: window.GS2.state.coalMW, dunkel: window.GS2.state.dunkel }))));
+
+  ok('no JS errors during the whole run', errors.length === 0, errors.slice(0, 3).join(' | '));
+} catch (e) {
+  console.error('\nFATAL', e && e.message ? e.message : e);
+  fails.push('FATAL ' + (e && e.message));
+  process.exitCode = 2;
+} finally {
+  clearTimeout(WATCHDOG);
+  try { await browser?.close(); } catch {}
+  try { server.close(); } catch {}
+  console.log(`\n${pass} passed, ${fails.length} failed`);
+  if (fails.length) { console.log('FAILED:\n - ' + fails.join('\n - ')); process.exitCode = process.exitCode || 1; }
+  else process.exitCode = 0;
+}

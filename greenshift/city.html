@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GreenShift · Ниво 2 — Град</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=10">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span>GreenShift</div>
+  <div class="level"><a class="lvlink" href="index.html">Ниво 1 · Дом</a> → <b>Ниво 2 · Град</b></div>
+  <div class="topright">
+    <button id="shareBtn" class="chip" aria-label="Копирай линк" title="Копирай линк">🔗</button>
+    <button id="fullBtn" class="chip" aria-label="Режим за проектор" title="Режим за проектор">⛶</button>
+    <button id="langBtn" class="chip" aria-label="Смяна на език">EN</button>
+    <button id="helpBtn" class="chip" aria-label="Помощ">?</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="scene cityscene" aria-label="Град в разрез">
+    <svg id="citySvg" viewBox="0 0 900 500" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+          <stop id="skyTop" offset="0" stop-color="#12243c"/><stop id="skyBot" offset="1" stop-color="#37536f"/>
+        </linearGradient>
+        <linearGradient id="groundG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#18251c"/><stop offset="1" stop-color="#0d1510"/>
+        </linearGradient>
+        <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a5d80"/><stop offset="1" stop-color="#123448"/>
+        </linearGradient>
+        <radialGradient id="sunG"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#ffb648" stop-opacity="0"/></radialGradient>
+        <symbol id="i-coal" viewBox="0 0 24 24"><path d="M4 20V9l5-3v14M9 6l5 3v11M14 9h5v11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M18 6c1.5-1 2-2.5 1.5-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+        <symbol id="i-hydro" viewBox="0 0 24 24"><path d="M3 9h18M3 9v11h4l3-5h4l3 5h4V9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 9V5h2v4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+        <symbol id="i-gas" viewBox="0 0 24 24"><path d="M12 3c3 3.5 4.5 6 4.5 8.5a4.5 4.5 0 1 1-9 0C7.5 9 9 6.5 12 3z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><path d="M12 2v20M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+      </defs>
+
+      <rect id="sky" width="900" height="500" fill="url(#skyG)"/>
+      <circle id="sun" cx="140" cy="90" r="46" fill="url(#sunG)" opacity="0"/>
+      <g id="stars" opacity="0"></g>
+
+      <!-- ridge line -->
+      <path d="M0 322 L120 286 L240 312 L360 276 L470 306 L600 272 L720 300 L830 282 L900 306 L900 500 L0 500 Z" fill="#101a18" opacity="0.85"/>
+      <rect y="330" width="900" height="170" fill="url(#groundG)"/>
+      <rect y="404" width="900" height="96" fill="url(#waterG)" opacity="0.55"/>
+
+      <!-- ============ solar farm (left) ============ -->
+      <g id="solarFarm" transform="translate(24,300)">
+        <g id="solRows"></g>
+      </g>
+
+      <!-- ============ hydro (far left, behind) ============ -->
+      <g id="hydroG" transform="translate(0,0)">
+        <path d="M0 360 L0 500 L96 500 L96 396 L150 372 L150 360 Z" fill="#243b2e"/>
+        <path d="M96 396 L96 430 Q116 438 128 424 L150 404 L150 372 Z" fill="#2f4f3c"/>
+        <rect x="104" y="404" width="14" height="30" fill="#8fb3c9" opacity="0.75" id="hydroFlow"/>
+        <circle cx="128" cy="424" r="10" fill="none" stroke="#cfe6f2" stroke-width="2.5" id="hydroWheel"/>
+      </g>
+
+      <!-- ============ coal plant ============ -->
+      <g id="coalPlant" transform="translate(170,0)">
+        <rect x="0" y="352" width="86" height="76" fill="#2a2a2e" stroke="#4a4a52" stroke-width="1"/>
+        <rect x="18" y="300" width="18" height="128" fill="#3a3a40"/>
+        <ellipse cx="27" cy="300" rx="9" ry="3" fill="#4d4d55"/>
+        <g id="coalSmoke"></g>
+        <text x="43" y="390" font-size="11" fill="#9aa4ae" text-anchor="middle" data-k="coalTag">ВЪГЛИЩА</text>
+      </g>
+
+      <!-- ============ gas CHP ============ -->
+      <g id="gasPlant" transform="translate(282,0)">
+        <rect x="0" y="364" width="66" height="64" fill="#243038" stroke="#3b4d58" stroke-width="1"/>
+        <rect x="26" y="330" width="13" height="98" fill="#2f3f48"/>
+        <g id="gasSmoke"></g>
+        <text x="33" y="392" font-size="10" fill="#8fa3b0" text-anchor="middle" data-k="gasTag">ГАЗ</text>
+      </g>
+
+      <!-- ============ power line to the city ============ -->
+      <g id="pylonG" transform="translate(392,0)">
+        <path d="M20 428 L38 300 M56 428 L38 300 M26 372 L50 372 M30 344 L46 344" stroke="#5c6a74" stroke-width="2.5" fill="none"/>
+        <path d="M0 306 Q28 322 60 306" stroke="#4a5560" stroke-width="1.5" fill="none"/>
+      </g>
+      <path id="importWire" d="M450 306 Q560 330 660 352" stroke="#7a6bb5" stroke-width="2" fill="none" opacity="0.5"/>
+      <g id="importParticles"></g>
+
+      <!-- ============ BESS containers ============ -->
+      <g id="bessG" transform="translate(470,356)">
+        <g id="bessBoxes"></g>
+      </g>
+
+      <!-- ============ city skyline (right) ============ -->
+      <g id="cityG" transform="translate(560,0)">
+        <g id="buildings"></g>
+        <g id="windows"></g>
+      </g>
+
+      <!-- ============ wind turbines (right, on ridge) ============ -->
+      <g id="turbines"></g>
+
+      <!-- live labels -->
+      <g id="labels" font-size="10.5" fill="#c9d4de">
+        <text id="labSolar" x="34" y="318">0 MW</text>
+        <text id="labWind" x="700" y="248">0 MW</text>
+        <text id="labCoal" x="196" y="292">0 MW</text>
+        <text id="labGas" x="316" y="322">0 MW</text>
+        <text id="labBess" x="470" y="470">0 MWh</text>
+        <text id="labImp" x="560" y="330">0 MW</text>
+      </g>
+    </svg>
+    <div class="sceneglow" id="sceneglow"></div>
+    <button id="exitPresent" class="exitpresent" aria-label="Изход">✕</button>
+  </section>
+
+  <section class="panel">
+    <div class="metrics">
+      <div class="m big"><span class="mlabel"><span data-k="unserved">Недостиг на ток</span><button class="info" data-tip="unserved" aria-label="i">i</button></span>
+        <span id="mUnserved" class="mval">—</span><span id="dUnserved" class="mdelta"></span></div>
+      <div class="m big"><span class="mlabel"><span data-k="co2">CO₂ интензитет</span><button class="info" data-tip="co2" aria-label="i">i</button></span>
+        <span id="mCo2" class="mval">—</span><span id="dCo2" class="mdelta"></span></div>
+      <div class="m"><span class="mlabel"><span data-k="res">Дял ВЕИ</span><button class="info" data-tip="res" aria-label="i">i</button></span>
+        <span id="mRes" class="mval">—</span><span id="dRes" class="mdelta"></span></div>
+      <div class="m"><span class="mlabel"><span data-k="cost">Цена за системата</span><button class="info" data-tip="cost" aria-label="i">i</button></span>
+        <span id="mCost" class="mval">—</span><span id="dCost" class="mdelta"></span></div>
+      <div class="m"><span class="mlabel"><span data-k="rocof">Честота (RoCoF)</span><button class="info" data-tip="rocof" aria-label="i">i</button></span>
+        <span id="mRocof" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="inertia">Инерция H (s)</span><button class="info" data-tip="inertia" aria-label="i">i</button></span>
+        <span id="mInertia" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="curt">Отрязан излишък</span><button class="info" data-tip="curt" aria-label="i">i</button></span>
+        <span id="mCurt" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="import">Внос</span><button class="info" data-tip="import" aria-label="i">i</button></span>
+        <span id="mImport" class="mval">—</span></div>
+    </div>
+    <div class="metrics env" id="envRow">
+      <div class="m"><span class="mlabel"><span data-k="pm">Въздух (PM2.5 индекс)</span><button class="info" data-tip="pm" aria-label="i">i</button></span><span id="mPm" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="land">Земя (ха)</span><button class="info" data-tip="land" aria-label="i">i</button></span><span id="mLand" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="water">Вода (m³)</span><button class="info" data-tip="water" aria-label="i">i</button></span><span id="mWater" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="billHH">Сметка на домакинство</span><button class="info" data-tip="billHH" aria-label="i">i</button></span><span id="mBillHH" class="mval">—</span></div>
+    </div>
+    <div class="live" id="live">
+      <span><span data-k="lDemand">Товар</span> <b id="lDem">0</b></span>
+      <span>PV <b id="lPv">0</b></span>
+      <span><span data-k="lWind">Вятър</span> <b id="lWind">0</b></span>
+      <span><span data-k="lHydro">Хидро</span> <b id="lHydro">0</b></span>
+      <span><span data-k="lGas">Газ</span> <b id="lGas">0</b></span>
+      <span><span data-k="lCoal">Въглища</span> <b id="lCoal">0</b></span>
+      <span><span data-k="lBatt">Батерия</span> <b id="lBatt">0</b></span>
+      <span><span data-k="lImp">Внос</span> <b id="lImp">0</b></span>
+      <span><span data-k="lUn">Недостиг</span> <b id="lUn">0</b></span>
+    </div>
+    <div class="cmp" id="cmp">
+      <button id="btnPin" class="pbtn small" data-k="pin">📌 Запомни това</button>
+      <div id="cmpBody" class="cmpbody" data-k="cmpHint">Запомни конфигурация, после промени нещо — ще видиш разликата.</div>
+    </div>
+  </section>
+</main>
+
+<section class="controlsbar">
+  <div class="cgroup">
+    <div class="ctitle"><span data-k="plants">Централи</span><button class="info" data-tip="plants" aria-label="i">i</button></div>
+    <div class="sysgrid" id="plantTogs"></div>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle"><span data-k="sizes">Мощности</span><button class="info" data-tip="sizes" aria-label="i">i</button></div>
+    <div class="numgrid">
+      <label class="ctrl" data-tip="pvMW"><span>PV <b id="vPv">60</b> MWp</span><input id="sPv" type="range" min="0" max="300" step="5" value="60"></label>
+      <label class="ctrl" data-tip="windMW"><span>Вятър <b id="vWind">40</b> MW</span><input id="sWind" type="range" min="0" max="300" step="5" value="40"></label>
+      <label class="ctrl" data-tip="hydroMW"><span>Хидро <b id="vHydro">8</b> MW</span><input id="sHydro" type="range" min="0" max="30" step="1" value="8"></label>
+      <label class="ctrl" data-tip="chpMW"><span>Газ CHP <b id="vChp">60</b> MW</span><input id="sChp" type="range" min="0" max="120" step="5" value="60"></label>
+      <label class="ctrl" data-tip="coalMW"><span>Въглища <b id="vCoal">0</b> MW</span><input id="sCoal" type="range" min="0" max="80" step="5" value="0"></label>
+      <label class="ctrl" data-tip="bessMWh"><span>Батерия <b id="vBess">120</b> MWh</span><input id="sBess" type="range" min="0" max="400" step="10" value="120"></label>
+      <label class="ctrl" data-tip="importCap"><span>Внос до <b id="vImp">80</b> MW</span><input id="sImp" type="range" min="0" max="150" step="5" value="80"></label>
+      <label class="ctrl" data-tip="site"><span>Вятър изложение <b id="vSite">3.0</b>×</span><input id="sSite" type="range" min="1.2" max="4.5" step="0.1" value="3.0"></label>
+    </div>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle"><span data-k="demand">Търсене</span><button class="info" data-tip="demand" aria-label="i">i</button></div>
+    <div class="numgrid">
+      <label class="ctrl" data-tip="hpShare"><span>Термопомпи <b id="vHp">30</b>%</span><input id="sHp" type="range" min="0" max="100" step="5" value="30"></label>
+      <label class="ctrl" data-tip="evShare"><span>Ел. коли <b id="vEv">10</b>%</span><input id="sEv" type="range" min="0" max="100" step="5" value="10"></label>
+    </div>
+    <div class="sysgrid one" style="margin-top:8px">
+      <div class="systog" data-tip="v2g"><svg class="ic"><use href="#i-car"/></svg><span data-k="v2gLabel">V2G от колите</span><input type="checkbox" id="tV2g"><i class="sw"></i></div>
+      <div class="systog" data-tip="dr"><svg class="ic"><use href="#i-grid"/></svg><span data-k="drLabel">Пиково управление</span><input type="checkbox" id="tDr"><i class="sw"></i></div>
+    </div>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle"><span data-k="scenario">Сценарий</span><button class="info" data-tip="scenario" aria-label="i">i</button></div>
+    <div class="sysgrid one">
+      <div class="systog" data-tip="dunkel"><svg class="ic"><use href="#i-wind-turbine"/></svg><span data-k="dunkelLabel">Дункелфлауте (мрачно, тихо)</span><input type="checkbox" id="tDunkel"><i class="sw"></i></div>
+      <div class="systog" data-tip="syncon"><svg class="ic"><use href="#i-grid"/></svg><span data-k="synLabel">Синхронен компенсатор</span><input type="checkbox" id="tSyn"><i class="sw"></i></div>
+    </div>
+    <div class="weeknav">
+      <button class="pbtn small" id="wkCold" data-k="wkCold">Студена седмица</button>
+      <button class="pbtn small" id="wkMild" data-k="wkMild">Мека седмица</button>
+    </div>
+    <div class="ctitle" style="margin-top:10px"><span data-k="missions">Мисии</span><button class="info" data-tip="missions" aria-label="i">i</button></div>
+    <div class="missions" id="missions"></div>
+  </div>
+</section>
+
+<section class="controlsbar timebar">
+  <div class="playbar">
+    <button id="playBtn" class="pbtn" aria-label="Пусни">▶</button>
+    <div class="now"><span id="nowDate">—</span> · <span id="nowHod">—</span></div>
+    <div class="speed">
+      <button class="spd" data-h="1">1ч</button><button class="spd active" data-h="6">6ч</button><button class="spd" data-h="24">1д</button>
+    </div>
+  </div>
+  <input id="scrub" type="range" min="0" max="167" step="1" value="84" aria-label="Час от седмицата">
+  <div class="days" id="days"></div>
+</section>
+
+<section class="charts">
+  <div class="chartcard">
+    <h3 data-k="weektitle">Седмица — производство и товар (MW)</h3>
+    <svg id="weekChart" viewBox="0 0 900 240" preserveAspectRatio="none"></svg>
+    <div class="legend" id="weekLegend"></div>
+  </div>
+  <div class="chartcard">
+    <h3 data-k="freqtitle">Честота — островен RoCoF при загуба на най-голям блок (Hz/s)</h3>
+    <svg id="freqChart" viewBox="0 0 900 150" preserveAspectRatio="none"></svg>
+    <div class="legend"><span class="lg bad">над 5 Hz/s = риск от каскад</span><span class="lg ok">под 2,5 = стабилно</span></div>
+  </div>
+</section>
+
+<footer class="src">Данни: PVGIS (JRC/ЕС) 2005–2016 по час · CO₂ газ 400 g/kWh, въглища 1000 g/kWh, внос 275 g/kWh · въглеродна цена 80 €/t · 100 000 жители, зимна седмица · учебен модел, не инвестиционен съвет.</footer>
+
+<div id="tip" class="tip" role="tooltip"></div>
+<script src="data.js?v=10"></script>
+<script src="icons.js?v=10"></script>
+<script src="city.js?v=10"></script>
+</body>
+</html>
