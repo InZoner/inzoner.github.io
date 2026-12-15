@@ -545,8 +545,9 @@ function loadURL(){
   if(state.coalMW>0)state.coalOn=true;
 }
 
-const PLANTS=[['pvOn','solar-panel','pv'],['windOn','wind-turbine','wind'],['hydroOn','i-hydro','hydro'],
-  ['chpOn','i-gas','gas'],['coalOn','i-coal','coal'],['bessOn','battery-storage','batt']];
+const PLANTS=[['pvOn','solar-panel','pv','pvMW'],['windOn','wind-turbine','wind','windMW'],
+  ['hydroOn','i-hydro','hydro','hydroMW'],['chpOn','i-gas','gas','chpMW'],
+  ['coalOn','i-coal','coal','coalMW'],['bessOn','battery-storage','batt','bessMWh']];
 document.addEventListener('change',e=>{
   const inp=e.target.closest && e.target.closest('.systog input');
   if(inp){const tile=inp.closest('.systog');if(tile)tile.classList.toggle('on',inp.checked);}
@@ -554,8 +555,8 @@ document.addEventListener('change',e=>{
 
 function buildPlants(){
   const box=$('#plantTogs');
-  box.innerHTML=PLANTS.map(([key,icon,lab])=>
-    `<div class="systog" data-tip="plants"><svg class="ic"><use href="#${icon.startsWith('i-')?icon:'i-'+icon}"/></svg>
+  box.innerHTML=PLANTS.map(([key,icon,lab,tip])=>
+    `<div class="systog" data-tip="${tip}"><svg class="ic"><use href="#${icon.startsWith('i-')?icon:'i-'+icon}"/></svg>
      <span data-k2="${lab}">${labels()[lab]}</span><input type="checkbox" data-key="${key}" ${state[key]?'checked':''}><i class="sw"></i></div>`).join('');
   $$('#plantTogs input').forEach(i=>i.addEventListener('change',()=>{state[i.dataset.key]=i.checked;refresh();}));
 }
@@ -602,6 +603,9 @@ function boot(){
     alert(lang==='bg'
       ?'GreenShift Ниво 2 — Град\n\nТоварът е реален зимен профил за 100 000 жители. Включвай/изключвай централи и виж как се променят недостигът, CO₂, цената и честотата.\n\nДункелфлауте = мрачно и тихо време. Слънцето и вятърът падат точно когато товарът е най-висок — тогава решават батерията, газът и вносът.\n\nЧестота: при загуба на най-големия блок честотата пада с RoCoF. Малко синхронни машини = висок RoCoF = риск от каскаден срив.'
       :'GreenShift Level 2 — City\n\nDemand is a real winter profile for 100,000 people. Toggle plants and watch unserved energy, CO₂, cost and frequency.\n\nDunkelflaute = dark, calm weather. Solar and wind collapse exactly when demand peaks — battery, gas and imports decide.\n\nFrequency: losing the largest unit makes frequency fall at RoCoF. Little synchronous plant = high RoCoF = cascade risk.');});
+
+  addEventListener('scroll',hideTip,{passive:true});
+  document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.info')))hideTip();},true);
 
   $$('.info,[data-tip]').forEach(b=>{
     b.addEventListener('mouseenter',()=>showTip(b));b.addEventListener('mouseleave',hideTip);
