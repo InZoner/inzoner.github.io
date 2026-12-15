@@ -66,12 +66,23 @@ const hours = () => page.evaluate(() => window.GS2.result.hours.map(h => ({ ...h
 const setRange = async (id, v) => { await page.evaluate(([i, val]) => {
   const e = document.getElementById(i); e.value = String(val);
   e.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]); await settle(); };
-const setToggle = async (id, on) => { await page.evaluate(([i, v]) => {
-  const e = document.getElementById(i); e.checked = v;
-  e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, on]); await settle(); };
-const plantToggle = async (key, on) => { await page.evaluate(([kk, v]) => {
-  const e = [...document.querySelectorAll('#plantTogs input')].find(x => x.dataset.key === kk);
-  e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [key, on]); await settle(); };
+const setToggle = async (id, on) => {           // real click, exactly like a user
+  const cur = await page.evaluate(i => document.getElementById(i).checked, id);
+  if (cur !== on) { await page.click('#' + id); await settle(); } };
+const switchState = id => page.evaluate(i => {
+  const inp = document.getElementById(i), tile = inp.closest('.systog');
+  const sw = tile.querySelector('.sw'), cs = getComputedStyle(sw);
+  return { checked: inp.checked, on: tile.classList.contains('on'),
+    bg: cs.backgroundColor, knob: parseFloat(getComputedStyle(sw, '::after').left) }; }, id);
+const plantToggle = async (key, on) => {         // real click on the tile
+  const cur = await page.evaluate(kk => [...document.querySelectorAll('#plantTogs input')]
+    .find(x => x.dataset.key === kk).checked, key);
+  if (cur !== on) {
+    await page.evaluate(kk => { const t = [...document.querySelectorAll('#plantTogs .systog')]
+      .find(x => x.querySelector('input').dataset.key === kk); t.scrollIntoView({ block: 'center' }); }, key);
+    await settle(120);
+    await page.click(`#plantTogs input[data-key="${key}"]`); await settle();
+  } };
 
 try {
   browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'], timeout: 20000 });
@@ -226,6 +237,30 @@ try {
   ok('…serving the whole week', done.un < 1);
   ok('…with RES ≥ 40%', done.res >= 40, done.res.toFixed(0) + '%');
   ok('…and islanded RoCoF ≤ 5 Hz/s', done.rocof <= 5, done.rocof.toFixed(1) + ' Hz/s');
+
+  /* ---------------- switch visuals (regression: model changed but UI did not) ---------------- */
+  section('Switch visuals must follow the state');
+  await openPage();
+  for (const id of ['tDunkel', 'tV2g', 'tDr', 'tSyn']) {
+    await page.evaluate(i => document.getElementById(i).closest('.systog').scrollIntoView({ block: 'center' }), id);
+    await settle(120);
+    const before = await switchState(id);
+    await page.click('#' + id); await settle(220);
+    const after = await switchState(id);
+    ok(`${id}: switch turns visibly ON`, after.checked && after.on && after.bg !== before.bg && after.knob > before.knob,
+      JSON.stringify({ on: after.on, bg: after.bg, knob: after.knob }));
+    await page.click('#' + id); await settle(220);
+    const back = await switchState(id);
+    ok(`${id}: switch turns visibly OFF again`, !back.checked && !back.on && back.bg === before.bg && back.knob === before.knob,
+      JSON.stringify({ on: back.on, bg: back.bg, knob: back.knob }));
+  }
+  const pvTile = await page.evaluate(() => {
+    const t = [...document.querySelectorAll('#plantTogs .systog')][0];
+    t.querySelector('input').click();
+    const inp = t.querySelector('input');
+    return { on: t.classList.contains('on'), checked: inp.checked }; });
+  await settle(200);
+  ok('plant tile shows its switch state', pvTile.on === pvTile.checked, JSON.stringify(pvTile));
 
   /* ---------------- visuals & layout ---------------- */
   section('Visuals & layout');

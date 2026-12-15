@@ -224,6 +224,8 @@ const TIPS={
   syncon:'Synchronous condenser: spinning mass with no fuel. Adds inertia (frequency falls slower) at ~2 €/MWh. A real technology Bulgaria uses.',
   missions:'Three tasks. Change the configuration until all three go green.'}};
 
+const tipsFor=l=>TIPS[l==='en'?'en':'bg'];
+
 let tipEl=null;
 function showTip(el){const key=el.dataset.tip,t=tipsFor(lang)[key];if(!t)return;
   tipEl.textContent=t;tipEl.style.display='block';
@@ -490,7 +492,13 @@ function tick(t){
 }
 
 /* ---------- wiring ---------- */
+function syncSwitches(){
+  $$('.systog').forEach(el=>{const inp=el.querySelector('input');
+    if(inp) el.classList.toggle('on',inp.checked);});
+}
+
 function refresh(fromScrub){
+  syncSwitches();
   recompute(); renderMetrics(); renderMissions(); renderWeekChart(); renderFreqChart();
   if(fromScrub!==true) hourIdx=Math.min(hourIdx,WEEK_LEN-1);
   renderScene(hourIdx); saveURL();
@@ -539,6 +547,11 @@ function loadURL(){
 
 const PLANTS=[['pvOn','solar-panel','pv'],['windOn','wind-turbine','wind'],['hydroOn','i-hydro','hydro'],
   ['chpOn','i-gas','gas'],['coalOn','i-coal','coal'],['bessOn','battery-storage','batt']];
+document.addEventListener('change',e=>{
+  const inp=e.target.closest && e.target.closest('.systog input');
+  if(inp){const tile=inp.closest('.systog');if(tile)tile.classList.toggle('on',inp.checked);}
+},true);
+
 function buildPlants(){
   const box=$('#plantTogs');
   box.innerHTML=PLANTS.map(([key,icon,lab])=>
@@ -595,7 +608,7 @@ function boot(){
     if(b.classList.contains('info')){b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showTip(b);});}
   });
 
-  refresh(); requestAnimationFrame(tick);
+  syncSwitches(); refresh(); requestAnimationFrame(tick);
   window.GS2={simulate,state,kpis,get result(){return RES;},get k(){return K;},missions,
     setHour:v=>{hourIdx=v;$('#scrub').value=String(v);renderScene(v);}};
 }
