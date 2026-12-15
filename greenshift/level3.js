@@ -412,12 +412,14 @@ function renderScene(k) {
   $('#fillPsh').style.width = pctP.toFixed(0) + '%';
   $('#fillPsh').style.background = h.batt > 1 ? '#2fd27e' : h.batt < -1 ? '#4a90d9' : '#3a5670';
   $('#txtPsh').textContent = state.psh
-    ? (Math.abs(h.batt) > 1 ? stP + ' ' + fmt(Math.abs(h.batt)) + ' MW' : Math.round(pctP) + ' % · в покой')
+    ? (Math.abs(h.batt) > 1 ? stP + ' ' + fmt(Math.abs(h.batt)) + ' MW'
+        + (pctP < 2 ? ' · изтощена' : '') : Math.round(pctP) + ' % · в покой')
     : 'изкл.';
   $('#fillBatt').style.width = pctB.toFixed(0) + '%';
   $('#fillBatt').style.background = (h.battF || 0) > 1 ? '#2fd27e' : (h.battF || 0) < -1 ? '#4a90d9' : '#3a5670';
   $('#txtBatt').textContent = state.battGWh
-    ? (Math.abs(h.battF || 0) > 1 ? stB + ' ' + fmt(Math.abs(h.battF)) + ' MW · ' + Math.round(pctB) + ' %'
+    ? (Math.abs(h.battF || 0) > 1 ? stB + ' ' + fmt(Math.abs(h.battF)) + ' MW'
+        + (pctB < 2 ? ' · изтощена' : ' · ' + Math.round(pctB) + ' %')
       : Math.round(pctB) + ' % · в покой')
     : '0 GWh';
   $('#socbars').classList.toggle('busy', Math.abs(h.batt) > 1 || Math.abs(h.battF || 0) > 1);
