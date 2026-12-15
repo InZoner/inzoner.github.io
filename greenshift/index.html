@@ -45,6 +45,7 @@
         <linearGradient id="pvG" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#274b74"/><stop offset="1" stop-color="#16304c"/>
         </linearGradient>
+        <radialGradient id="windGlowG"><stop offset="0" stop-color="#7ff0dc" stop-opacity=".55"/><stop offset="1" stop-color="#7ff0dc" stop-opacity="0"/></radialGradient>
         <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".85"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
         <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
           <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.28"/>
@@ -99,6 +100,7 @@
       </g>
 
       <!-- WIND TURBINE -->
+      <circle id="windHalo" cx="150" cy="215" r="46" fill="url(#windGlowG)" opacity="0"/>
       <g id="windUnit">
         <rect x="146" y="215" width="8" height="137" fill="#8b97a4"/>
         <rect x="138" y="344" width="24" height="8" rx="2" fill="#6f7b88"/>
@@ -247,6 +249,7 @@
       <span>Внос <b id="lImp">0</b></span>
       <span>Износ <b id="lExp">0</b></span>
       <span>V2H <b id="lV2h">0</b></span>
+      <span>V2G <b id="lV2g">0</b></span>
     </div>
   </section>
 </main>
@@ -289,6 +292,8 @@
       <input id="sBatt" type="range" min="0" max="25" step="1" value="10"></label>
     <label class="ctrl"><span>Кола <b id="vEv">60</b> kWh</span>
       <input id="sEv" type="range" min="40" max="100" step="5" value="60"></label>
+    <label class="ctrl"><span>Дял за V2G <b id="vV2g">50</b>% <button class="info" data-tip="v2g" aria-label="Обяснение">i</button></span>
+      <input id="sV2g" type="range" min="0" max="80" step="5" value="50"></label>
   </div>
 
   <div class="cgroup">
@@ -306,6 +311,7 @@
     </div>
     <div class="ctrl row2">
       <label class="tog"><input id="tV2h" type="checkbox" checked><span class="sw"></span>V2H</label>
+      <label class="tog"><input id="tV2g" type="checkbox" checked><span class="sw"></span>V2G</label>
       <label class="tog"><input id="tEvHome" type="checkbox"><span class="sw"></span>Вкъщи</label>
       <label class="tog"><input id="tTou" type="checkbox" checked><span class="sw"></span>Пик. тарифа</label>
     </div>
@@ -341,7 +347,7 @@
   </div>
 </section>
 
-<footer class="src">Данни: PVGIS (JRC/ЕС) 2020, Ловеч 43.13N 24.71E — време по българско местно (UTC+2/+3) · цени в евро (BG прие € на 01.01.2026, курс 1.95583) · CO₂ 275 g/kWh (Ember) · икони: energy-icons (MIT) · учебен модел; не включва цена за закупуване на системите.</footer>
+<footer class="src">Данни: PVGIS (JRC/ЕС) 2020, Ловеч 43.13N 24.71E — време по българско местно (UTC+2/+3) · цени в евро (BG прие € на 01.01.2026, курс 1.95583) · CO₂ 275 g/kWh (Ember) · икони: energy-icons (MIT) · V2G модел по пилота Amber Electric × BYD (ARENA) · учебен модел; не включва цена за закупуване на системите.</footer>
 
 <div id="tip" class="tip" role="tooltip"></div>
 

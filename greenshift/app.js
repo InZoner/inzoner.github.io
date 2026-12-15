@@ -36,8 +36,8 @@ function sunGeom(i){
 /* ---------- micro wind turbine power curve ---------- */
 function windPower(ws10,rated){                 // ws10 m/s at 10 m, rated kW
   const v=ws10*0.84;                            // hub ~3 m
-  if(v<3||v>22) return 0;
-  const p=Math.pow(v,3), p1=27, p2=Math.pow(10.5,3);
+  if(v<2||v>22) return 0;                       // cut-in 2 m/s, cut-out 22
+  const p=Math.pow(v,3), p1=8, p2=Math.pow(8,3);
   return rated*clamp((p-p1)/(p2-p1),0,1);
 }
 
@@ -77,12 +77,12 @@ const INS_LABEL=['лоша','средна','добра','санирана'];
 
 /* ---------- state ---------- */
 const state={ pvKwp:6, windKw:1.0, windSite:1.0, battKwh:10, evKwh:60, ins:2, tset:21, source:'ground',
-  v2h:true, evHome:false, tou:true, peakStart:18, peakEnd:22,
+  v2h:true, v2g:true, v2gShare:50, evHome:false, tou:true, peakStart:18, peakEnd:22,
   hour:3996, playing:false, speed:24,
   sys:{pv:true,wind:true,hp:true,batt:true,ev:true},
   app:{boiler:false,ac:false,cook:false} };
 const params=()=>({pvKwp:state.pvKwp,windKw:state.windKw,windSite:state.windSite,battKwh:state.battKwh,evKwh:state.evKwh,
-  ins:state.ins,tset:state.tset,source:state.source,v2h:state.v2h,tou:state.tou,
+  ins:state.ins,tset:state.tset,source:state.source,v2h:state.v2h,v2g:state.v2g,v2gShare:state.v2gShare,tou:state.tou,
   peakStart:state.peakStart,peakEnd:state.peakEnd,
   sys:{...state.sys},app:{...state.app}});
 
@@ -95,10 +95,10 @@ function simulate(p){
   const pv=new Float64Array(N), wind=new Float64Array(N), load=new Float64Array(N), hpEl=new Float64Array(N),
         heatTh=new Float64Array(N), socArr=new Float64Array(N), evArr=new Float64Array(N),
         gridArr=new Float64Array(N), battFlow=new Float64Array(N), evFlow=new Float64Array(N),
-        impArr=new Float64Array(N), expArr=new Float64Array(N);
+        impArr=new Float64Array(N), expArr=new Float64Array(N), v2gArr=new Float64Array(N);
   let soc=p.sys.batt?p.battKwh*0.5:0, evSoc=0.8;
   let pvGen=0,windGen=0,loadTot=0,imp=0,exp=0,bill=0,co2=0,unmet=0,unmetHrs=0;
-  let evDis=0,evChg=0,evCost=0,v2hSave=0;
+  let evDis=0,evChg=0,evCost=0,v2hSave=0,v2gEnergy=0,v2gRevenue=0;
   const monthlyPv=new Array(12).fill(0),monthlyWind=new Array(12).fill(0),monthlyHeat=new Array(12).fill(0);
   const mdays=[31,29,31,30,31,30,31,31,30,31,30,31];
   const monthOf=new Int8Array(N); let acc=0,m=0;
@@ -144,21 +144,31 @@ function simulate(p){
         evSoc-=d/(p.evKwh*EV_EFF);surplus+=d;evF=d;evDis+=d;
       }
     }
+    // --- V2G: sell part of the pack to the grid during peak (Amber/BYD model) ---
+    let v2gE=0;
+    const price0=p.tou?(inPeak(p,hod)?PEAK_EUR:OFFPEAK_EUR):FLAT_EUR;
+    if(p.sys.ev&&p.v2g&&home&&inPeak(p,hod)){
+      const shareCap=(p.v2gShare/100)*p.evKwh;
+      const aboveReserve=Math.max(0,evSoc*p.evKwh-EV_RESERVE*p.evKwh);
+      const room=Math.min(aboveReserve,shareCap);
+      v2gE=Math.min(room,3.7);                       // bidirectional charger ~3.7 kW
+      if(v2gE>0){ evSoc-=v2gE/(p.evKwh*EV_EFF); v2gEnergy+=v2gE; v2gRevenue+=v2gE*price0; }
+    }
     let gI=0,gE=0; if(surplus>0)gE=surplus; else gI=-surplus;
-    const price=p.tou?(inPeak(p,hod)?PEAK_EUR:OFFPEAK_EUR):FLAT_EUR;
+    const price=price0;
     if(gridCharge>0) evCost+=gridCharge*price;
     if(evF>0) v2hSave+=evF*price;
-    bill+=gI*price-gE*EXPORT_EUR;
+    bill+=gI*price-gE*EXPORT_EUR-v2gE*price;
     co2+=gI*CO2_G_PER_KWH/1000;
     imp+=gI;exp+=gE;pvGen+=pvKW;windGen+=windKW;loadTot+=loadEl;
 
     pv[i]=pvKW;wind[i]=windKW;load[i]=loadEl;hpEl[i]=elHeat;heatTh[i]=heat;
     socArr[i]=soc;evArr[i]=evSoc;gridArr[i]=gI-gE;battFlow[i]=battF;evFlow[i]=evF;
-    impArr[i]=gI;expArr[i]=gE;
+    impArr[i]=gI;expArr[i]=gE;v2gArr[i]=v2gE;
     monthlyPv[monthOf[i]]+=pvKW;monthlyWind[monthOf[i]]+=windKW;monthlyHeat[monthOf[i]]+=heat;
   }
-  return {pv,wind,load,hpEl,heatTh,socArr,evArr,gridArr,battFlow,evFlow,impArr,expArr,
-    pvGen,windGen,loadTot,imp,exp,bill,co2,unmet,unmetHrs,evDis,evChg,evCost,v2hSave,
+  return {pv,wind,load,hpEl,heatTh,socArr,evArr,gridArr,battFlow,evFlow,impArr,expArr,v2gArr,
+    pvGen,windGen,loadTot,imp,exp,bill,co2,unmet,unmetHrs,evDis,evChg,evCost,v2hSave,v2gEnergy,v2gRevenue,
     selfsuf:loadTot>0?100*(loadTot-imp)/loadTot:100,
     selfcon:(pvGen+windGen)>0?100*((pvGen+windGen)-exp)/(pvGen+windGen):0,
     comfort:100*(1-unmetHrs/N),monthlyPv,monthlyWind,monthlyHeat,H};
@@ -196,9 +206,11 @@ function renderMetrics(){
   else $('#dCo2').textContent='';
   setDelta($('#dSelfsuf'),(dSuf>0.5?'+':dSuf<-0.5?'−':'')+fmt(Math.abs(dSuf),0)+'%',dSuf>0);
   // EV economics: charging cost vs V2H saving
-  if(Y.evChg>1||Y.evDis>1){
-    const net=Y.v2hSave-Y.evCost;
-    setDelta($('#dV2h'),'заряд '+eur(Y.evCost)+'/г · спестява '+eur(Y.v2hSave)+'/г',net>0);
+  if(Y.evChg>1||Y.evDis>1||Y.v2gEnergy>1){
+    const parts=['заряд '+eur(Y.evCost)+'/г'];
+    if(Y.evDis>1) parts.push('V2H '+eur(Y.v2hSave));
+    if(Y.v2gEnergy>1) parts.push('V2G приход '+eur(Y.v2gRevenue));
+    setDelta($('#dV2h'),parts.join(' · '),(Y.v2hSave+Y.v2gRevenue)>Y.evCost);
   } else $('#dV2h').textContent='';
 }
 
@@ -209,15 +221,15 @@ function updateLive(){
   const pv=Y.pv[i0],wind=Y.wind[i0],hp=Y.hpEl[i0],load=Y.load[i0];
   const gI=Y.impArr[i0],gE=Y.expArr[i0];
   const soc=Y.socArr[i0],ev=Y.evArr[i0]*100,heat=Y.heatTh[i0];
-  const v2h=(Y.evFlow[i0]>0?Y.evFlow[i0]:0);
-  cur={pv,wind,hp,load,imp:gI,exp:gE,soc,ev,heat,v2h,grid:gI-gE};
+  const v2h=(Y.evFlow[i0]>0?Y.evFlow[i0]:0), v2g=(Y.v2gArr[i0]||0);
+  cur={pv,wind,hp,load,imp:gI,exp:gE,soc,ev,heat,v2h,v2g,grid:gI-gE};
   $('#lPv').textContent=fmt(pv,1)+' kW';
   $('#lWind').textContent=fmt(wind,2)+' kW';
   $('#lHp').textContent=fmt(hp,1)+' kW';
   $('#lLoad').textContent=fmt(load,1)+' kW';
   $('#lImp').textContent=fmt(gI,1)+' kW';
   $('#lExp').textContent=fmt(gE,1)+' kW';
-  $('#lV2h').textContent=fmt(v2h,1)+' kW';
+  $('#lV2h').textContent=fmt(v2h,1)+' kW'; $('#lV2g').textContent=fmt(v2g,1)+' kW';
   const ld=localDate(i0);
   const mn=['ян','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'];
   $('#nowDate').textContent=`${ld.d} ${mn[ld.mo]} 2020`;
@@ -268,7 +280,7 @@ function renderScene(i0){
   const wOn=sys.wind&&state.windKw>0;
   $('#windUnit').style.opacity=wOn?1:0.2;
   $('#windTxt').textContent=wOn?(cur.wind>0?cur.wind.toFixed(2)+' kW':'0.00 kW · тихо'):'—';
-  if(wOn&&cur.wind>0.001){windRot+=cur.wind*720; $('#windBlades').setAttribute('transform',`rotate(${windRot} 150 215)`);}
+  /* blades are animated in the rAF loop */
   // heat pump
   $('#hpUnit').style.opacity=sys.hp?1:0;
   $('#hpOffIcon').style.opacity=sys.hp?0:1;
@@ -300,17 +312,19 @@ function renderScene(i0){
 /* ---------- particles ---------- */
 const flows=[];
 function initFlows(){
-  const cfg={pGround:{c:'#ff9f43',n:5},pHeat:{c:'#ff9f43',n:4},pPv:{c:'#ffd93d',n:6},
-    pWind:{c:'#64d2c0',n:5},pBatt:{c:'#4dabf7',n:4},pEv:{c:'#4dabf7',n:4},pGrid:{c:'#e5484d',n:6}};
+  const cfg={pGround:{c:'#ff9f43',n:5,r:3.4,f:0.3},pHeat:{c:'#ff9f43',n:4,r:3.4,f:0.3},
+    pPv:{c:'#ffd93d',n:6,r:3.4,f:0.3},pWind:{c:'#8ffaea',n:8,r:4.6,f:0.65},
+    pBatt:{c:'#4dabf7',n:4,r:3.4,f:0.3},pEv:{c:'#4dabf7',n:4,r:3.4,f:0.3},
+    pGrid:{c:'#e5484d',n:6,r:3.4,f:0.3}};
   const g=$('#flows');
   Object.keys(cfg).forEach(id=>{
     const path=document.getElementById(id);if(!path)return;
     const len=path.getTotalLength(),arr=[];
     for(let k=0;k<cfg[id].n;k++){
       const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
-      c.setAttribute('r',3.4);c.setAttribute('fill',cfg[id].c);c.setAttribute('filter','url(#glow)');
+      c.setAttribute('r',cfg[id].r);c.setAttribute('fill',cfg[id].c);c.setAttribute('filter','url(#glow)');
       c.style.opacity=0;g.appendChild(c);arr.push({el:c,phase:k/cfg[id].n});}
-    flows.push({id,path,len,arr,color:cfg[id].c});
+    flows.push({id,path,len,arr,color:cfg[id].c,r:cfg[id].r,floor:cfg[id].f});
   });
 }
 function rateFor(id){
@@ -319,7 +333,7 @@ function rateFor(id){
     case 'pGround': return state.sys.hp&&state.source==='ground'?clamp(cur.heat||0,0,20):0;
     case 'pHeat': return clamp(cur.heat||0,0,20);
     case 'pPv': return state.sys.pv?clamp(cur.pv||0,0,20):0;
-    case 'pWind': return state.sys.wind?clamp((cur.wind||0)*4,0,20):0;
+    case 'pWind': return state.sys.wind?clamp((cur.wind||0)*12,0,20):0;
     case 'pBatt': return state.sys.batt?Math.abs(Y.battFlow[i]||0):0;
     case 'pEv': return state.sys.ev?Math.abs(Y.evFlow[i]||0):0;
     case 'pGrid': return Math.abs((cur.imp||0)-(cur.exp||0));
@@ -328,13 +342,14 @@ function rateFor(id){
 }
 function stepParticles(dt){
   for(const f of flows){
-    const rate=Math.abs(rateFor(f.id)),show=rate>0.03,speed=0.12+Math.min(rate,10)*0.22;
+    const rate=Math.abs(rateFor(f.id)),show=rate>0.02;
+    const speed=(f.id==='pWind'?0.30:0.12)+Math.min(rate,10)*0.24;
     const col=f.id==='pGrid'?((cur.imp||0)>(cur.exp||0)?'#e5484d':'#3ddc84'):f.color;
     for(const p of f.arr){
       if(show){p.phase=(p.phase+speed*dt)%1;
         const pt=f.path.getPointAtLength(p.phase*f.len);
         p.el.setAttribute('cx',pt.x);p.el.setAttribute('cy',pt.y);p.el.setAttribute('fill',col);
-        p.el.style.opacity=clamp(0.35+rate*0.06,0.35,1);}
+        p.el.style.opacity=clamp(f.floor+rate*0.09,f.floor,1);}
       else p.el.style.opacity=0;
     }
   }
@@ -417,7 +432,8 @@ const TIPS={
   sizing:'Размери: PV и вятър дават мощност; батериите — капацитет. По-голямо = повече независимост, но по-скъпо.',
   settings:'Изолация, температура, пикови часове и тарифа. В пиковите часове токът от мрежата е скъп (0.15 €), извън тях е 0.07 €.',
   wind:'Микро-вятърна турбина. В Ловеч вятърът е слаб (ср. 1.8 m/s) и тя дава почти нищо — вятърът има смисъл само на ветровити места.',
-  site:'Ветровитост: ×1.0 е реалният вятър в Ловеч. Вдигни до ×2, за да видиш турбина на ветровито място (хълм/крайбрежие).'},
+  site:'Ветровитост: ×1.0 е реалният вятър в Ловеч. Вдигни до ×2, за да видиш турбина на ветровито място (хълм/крайбрежие).',
+  v2g:'V2G (кола към мрежата). По модела на пилота Amber Electric × BYD (ARENA, 1000 домакинства): автоматиката зарежда евтино нощем и продава скъпо в пика. Домакинство печели стотици евро на година; при ценови скок — над 1000 AUD за ден. Дялът казва колко от батерията разрешаваш за търговия. Внимание: моделът е оптимистичен — продава всеки пик на фиксирана цена.'},
  en:{selfsuf:'Self-sufficiency: share of the house demand covered by your own systems instead of the grid. 100% = you never buy power.',
   bill:'Annual electricity bill only: paid to the grid minus sold energy. It does NOT include the purchase price of panels, battery or heat pump — those are investments.',
   co2:'CO₂ from electricity imported from the grid (275 g/kWh for Bulgaria). Own generation counts as zero.',
@@ -430,7 +446,8 @@ const TIPS={
   sizing:'Sizes: PV and wind give power, batteries give capacity. Bigger = more independence, more cost.',
   settings:'Insulation, temperature, peak hours and tariff. Peak grid power is 0.15 €, off-peak 0.07 €.',
   wind:'Micro wind turbine. Lovech is a weak-wind site (avg 1.8 m/s), so it yields almost nothing here; wind pays off only at windy sites.',
-  site:'Windiness: ×1.0 is Lovech\'s real wind. Raise to ×2 to model a windy ridge/coastal site.'}
+  site:'Windiness: ×1.0 is Lovech\'s real wind. Raise to ×2 to model a windy ridge/coastal site.',
+  v2g:'V2G (car to grid). Following the Amber Electric × BYD trial (ARENA, 1,000 homes): automation charges cheap at night and sells at the evening peak. Households earn hundreds a year; during a price spike, over A$1,000 in a day. The share sets how much of the pack you allow for trading. Note: the model is optimistic — it sells every peak at a fixed price.'}
 };
 let tipEl=null;
 function showTip(btn){
@@ -479,6 +496,8 @@ function bindUI(){
   $('#srcGround').addEventListener('change',()=>{state.source='ground';refreshAll();});
   $('#srcAir').addEventListener('change',()=>{state.source='air';refreshAll();});
   $('#tV2h').addEventListener('change',e=>{state.v2h=e.target.checked;refreshAll();});
+  $('#tV2g').addEventListener('change',e=>{state.v2g=e.target.checked;refreshAll();});
+  bind('#sV2g','v2gShare',v=>+v,()=>$('#vV2g').textContent=state.v2gShare);
   $('#tEvHome').addEventListener('change',e=>{state.evHome=e.target.checked;refreshAll();});
   $('#tTou').addEventListener('change',e=>{state.tou=e.target.checked;refreshAll();});
   $('#btnBare').addEventListener('click',()=>{state.sys={pv:false,wind:false,hp:false,batt:false,ev:false};syncUI();refreshAll();});
@@ -519,6 +538,16 @@ function togglePresent(){
 document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement && document.body.classList.contains('present')){
   document.body.classList.remove('present'); setTimeout(refreshDay,50);} });
 
+/* ---------- wind animation ---------- */
+function animateWind(dt){
+  const on=state.sys.wind&&state.windKw>0;
+  const w=on?(Y.wind[curIdx]||0):0;
+  const frac=on?clamp(w/Math.max(0.08,state.windKw),0,1):0;
+  const deg=(on?8+frac*700:0)*dt;       // gentle idle drift, fast when producing
+  if(deg>0){ windRot+=deg; const b=$('#windBlades'); if(b) b.setAttribute('transform',`rotate(${windRot.toFixed(1)} 150 215)`); }
+  const halo=$('#windHalo'); if(halo) halo.setAttribute('opacity',(on?0.15+frac*0.55:0).toFixed(2));
+}
+
 /* ---------- loop ---------- */
 let last=performance.now(),acc=0;
 function loop(t){
@@ -528,6 +557,7 @@ function loop(t){
       $('#scrub').value=Math.round(state.hour);refreshDay();}}
   curIdx=clamp(Math.round(state.hour),0,N-1);
   stepParticles(dt);
+  animateWind(dt);
   requestAnimationFrame(loop);
 }
 
@@ -554,7 +584,7 @@ function boot(){
     document.body.insertBefore(d.firstChild,document.body.firstChild);}
   $('#vPv').textContent=state.pvKwp;$('#vWind').textContent=state.windKw.toFixed(1);$('#vSite').textContent=state.windSite.toFixed(1);
   $('#vBatt').textContent=state.battKwh;$('#vEv').textContent=state.evKwh;
-  $('#vTset').textContent=state.tset;$('#vIns').textContent=INS_LABEL[state.ins];
+  $('#vTset').textContent=state.tset;$('#vIns').textContent=INS_LABEL[state.ins];$('#vV2g').textContent=state.v2gShare;
   $('#vPeakS').textContent=state.peakStart;$('#vPeakE').textContent=state.peakEnd;
   $('#sPeakS').value=state.peakStart;$('#sPeakE').value=state.peakEnd;
   $('#scrub').value=state.hour;
