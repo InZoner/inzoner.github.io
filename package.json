@@ -7,8 +7,9 @@
     "test": "node tests/run.mjs",
     "test:headed": "HEADED=1 node tests/run.mjs",
     "test:city": "node tests/city.mjs",
-    "test:all": "node tests/sim-core.test.mjs && node tests/run.mjs && node tests/city.mjs",
-    "test:core": "node tests/sim-core.test.mjs"
+    "test:all": "node tests/sim-core.test.mjs && node tests/run.mjs && node tests/city.mjs && node tests/level3.mjs",
+    "test:core": "node tests/sim-core.test.mjs",
+    "test:l3": "node tests/level3.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.55.0"

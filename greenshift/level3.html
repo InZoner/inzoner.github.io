@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GreenShift · Ниво 3 — Държава</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=17">
+</head>
+<body class="lvl3">
+<header class="topbar">
+  <div class="brand"><span class="dot"></span>GreenShift</div>
+  <div class="level"><a class="lvlink" href="index.html">Ниво 1</a> · <a class="lvlink" href="city.html">Ниво 2</a> → <b>Ниво 3 · Държава</b></div>
+  <div class="topright">
+    <button id="shareBtn" class="chip" aria-label="Копирай линк" title="Копирай линк">🔗</button>
+    <button id="fullBtn" class="chip" aria-label="Режим за проектор" title="Режим за проектор">⛶</button>
+    <button id="langBtn" class="chip" aria-label="Смяна на език">EN</button>
+    <button id="helpBtn" class="chip" aria-label="Помощ">?</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="scene bgscene" aria-label="Карта на България">
+    <svg id="bgSvg" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="bgSea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0d1a24"/><stop offset="1" stop-color="#0a1218"/>
+        </linearGradient>
+        <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <rect width="900" height="520" fill="url(#bgSea)"/>
+      <path id="bgOutline" fill="#16232b" stroke="#3d5a6a" stroke-width="1.6"/>
+      <g id="bgMarkers"></g>
+      <g id="bgLabels" font-size="9.5" fill="#c9d4de"></g>
+      <g id="bgLinks" stroke="#7a6bb5" stroke-width="1.4" fill="none" opacity="0.35"></g>
+    </svg>
+    <div class="maplegend">
+      <span><i style="background:#7c5cff"></i>АЕЦ</span><span><i style="background:#8a8f98"></i>Въглища</span>
+      <span><i style="background:#4a90d9"></i>Хидро</span><span><i style="background:#ffd166"></i>Солар</span>
+      <span><i style="background:#4ecdc4"></i>Вятър</span><span><i style="background:#2fd27e"></i>Батерии</span>
+    </div>
+    <div class="sceneglow" id="sceneglow"></div>
+    <button id="exitPresent" class="exitpresent" aria-label="Изход">✕</button>
+  </section>
+
+  <section class="panel">
+    <div class="metrics">
+      <div class="m big"><span class="mlabel"><span data-k="co2">CO₂ интензитет</span><button class="info" data-tip="co2" aria-label="i">i</button></span>
+        <span id="mCo2" class="mval">—</span><span id="mCo2Sub" class="msub">—</span></div>
+      <div class="m big"><span class="mlabel"><span data-k="res">ВЕИ дял</span><button class="info" data-tip="res" aria-label="i">i</button></span>
+        <span id="mRes" class="mval">—</span><span id="mResSub" class="msub">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="nuc">Ядрена</span><button class="info" data-tip="nuc" aria-label="i">i</button></span>
+        <span id="mNuc" class="mval">—</span><span id="mNucSub" class="msub">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="unserved">Недостиг</span><button class="info" data-tip="unserved" aria-label="i">i</button></span>
+        <span id="mUnserved" class="mval">—</span><span id="mUnservedSub" class="msub">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="cost">Цена</span><button class="info" data-tip="cost" aria-label="i">i</button></span>
+        <span id="mCost" class="mval">—</span><span id="mCostSub" class="msub">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="coal">Въглища / година</span><button class="info" data-tip="coal" aria-label="i">i</button></span>
+        <span id="mCoal" class="mval">—</span><span id="mCoalSub" class="msub">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="trade">Износ / внос</span><button class="info" data-tip="trade" aria-label="i">i</button></span>
+        <span id="mTrade" class="mval">—</span><span id="mTradeSub" class="msub">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="rocof">RoCoF (остров)</span><button class="info" data-tip="rocof" aria-label="i">i</button></span>
+        <span id="mRocof" class="mval">—</span><span id="mRocofSub" class="msub">—</span></div>
+    </div>
+    <div class="metrics env">
+      <div class="m"><span class="mlabel"><span data-k="pm">Прах (PM)</span><button class="info" data-tip="pmF" aria-label="i">i</button></span><span id="mPm" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="land">Земя (ha)</span><button class="info" data-tip="landF" aria-label="i">i</button></span><span id="mLand" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="water">Вода (m³)</span><button class="info" data-tip="waterF" aria-label="i">i</button></span><span id="mWater" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="waste">Ядрени отпадъци (t)</span><button class="info" data-tip="waste" aria-label="i">i</button></span><span id="mWaste" class="mval">—</span></div>
+    </div>
+    <div class="live" id="live">
+      <span><span data-k="lDemand">Товар</span> <b id="lDem">0</b></span>
+      <span>Ядрена <b id="lNuc">0</b></span>
+      <span><span data-k="lCoal">Въглища</span> <b id="lCoal">0</b></span>
+      <span><span data-k="lGas">Газ</span> <b id="lGas">0</b></span>
+      <span><span data-k="lHydro">Хидро</span> <b id="lHydro">0</b></span>
+      <span>PV <b id="lPv">0</b></span>
+      <span><span data-k="lWind">Вятър</span> <b id="lWind">0</b></span>
+      <span><span data-k="lBatt">ПАВЕЦ/батерии</span> <b id="lBatt">0</b></span>
+      <span><span data-k="lTrade">Износ</span> <b id="lExp">0</b></span>
+    </div>
+    <div class="cmp" id="cmp">
+      <button id="btnPin" class="pbtn small" data-k="pin">📌 Запомни това</button>
+      <div id="cmpBody" class="cmpbody" data-k="cmpHint">Запомни конфигурация, после промени нещо — ще видиш разликата.</div>
+    </div>
+  </section>
+</main>
+
+<section class="controlsbar">
+  <div class="cgroup">
+    <div class="ctitle"><span data-k="grid">Мрежа и политика</span><button class="info" data-tip="grid" aria-label="i">i</button></div>
+    <div class="numgrid">
+      <label class="ctrl" data-tip="year"><span>Симулирана година <b id="vYear">2030</b></span><input id="sYear" type="range" min="2026" max="2045" step="1" value="2030"></label>
+      <label class="ctrl" data-tip="exitYear"><span>Изход от въглища <b id="vExit">2038</b></span><input id="sExit" type="range" min="2026" max="2045" step="1" value="2038"></label>
+      <label class="ctrl" data-tip="impCap"><span>Внос до <b id="vImp">2000</b> MW</span><input id="sImp" type="range" min="0" max="4000" step="100" value="2000"></label>
+      <label class="ctrl" data-tip="hpShare"><span>Термопомпи <b id="vHp">15</b>%</span><input id="sHp" type="range" min="0" max="100" step="5" value="15"></label>
+    </div>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle"><span data-k="build">Построяване</span><button class="info" data-tip="build" aria-label="i">i</button></div>
+    <div class="numgrid">
+      <label class="ctrl" data-tip="solarGW"><span>Солар <b id="vSolar">3.9</b> GW</span><input id="sSolar" type="range" min="0" max="20" step="0.1" value="3.9"></label>
+      <label class="ctrl" data-tip="windMW"><span>Вятър <b id="vWind">702</b> MW</span><input id="sWind" type="range" min="0" max="6000" step="50" value="702"></label>
+      <label class="ctrl" data-tip="battGWh"><span>Батерии <b id="vBatt">1.4</b> GWh</span><input id="sBatt" type="range" min="0" max="20" step="0.2" value="1.4"></label>
+      <label class="ctrl" data-tip="smrMW"><span>Нови ядрени (SMR) <b id="vSmr">0</b> MW</span><input id="sSmr" type="range" min="0" max="2000" step="100" value="0"></label>
+    </div>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle"><span data-k="scenario">Сценарий</span><button class="info" data-tip="scenario" aria-label="i">i</button></div>
+    <div class="sysgrid one">
+      <div class="systog" data-tip="exportTog"><svg class="ic"><use href="#i-grid"/></svg><span data-k="exportLabel">Износ на излишъка</span><input type="checkbox" id="tExport" checked><i class="sw"></i></div>
+      <div class="systog" data-tip="dunkelTog"><svg class="ic"><use href="#i-wind-turbine"/></svg><span data-k="dunkelLabel">Зимна тъмна тишина</span><input type="checkbox" id="tDunkel"><i class="sw"></i></div>
+      <div class="systog" data-tip="pshTog"><svg class="ic"><use href="#i-hydro"/></svg><span data-k="pshLabel">ПАВЕЦ (помпа/турбина)</span><input type="checkbox" id="tPsh" checked><i class="sw"></i></div>
+    </div>
+    <div class="presets">
+      <div class="ptitle" data-k="presets">Готови сценарии</div>
+      <button class="pbtn small presetbtn" data-tip="preset0">Днес (2025)</button>
+      <button class="pbtn small presetbtn" data-tip="preset1">Изход 2035</button>
+      <button class="pbtn small presetbtn" data-tip="preset2">Изход 2030 + SMR</button>
+      <button class="pbtn small presetbtn" data-tip="preset3">Тъмна тишина</button>
+      <button class="pbtn small presetbtn" data-tip="preset4">100% ВЕИ + склад</button>
+    </div>
+    <div id="presetDesc" class="presetdesc">Днес: 2 000 MW ядрена, 2 445 MW въглища, 3,9 GW солар, 702 MW вятър.</div>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle"><span data-k="missions">Мисии</span><button class="info" data-tip="missions" aria-label="i">i</button></div>
+    <div class="missions" id="missions"></div>
+  </div>
+</section>
+
+<section class="controlsbar timebar">
+  <div class="playbar">
+    <button id="playBtn" class="pbtn" aria-label="Пусни">▶</button>
+    <div class="now"><span id="nowDate">—</span> · <span id="nowHod">—</span></div>
+    <div class="speed">
+      <button class="spd" data-h="1">1ч</button><button class="spd active" data-h="24">1д</button><button class="spd" data-h="168">1седм</button>
+    </div>
+  </div>
+  <input id="scrub" type="range" min="0" max="8759" step="1" value="0" aria-label="Час от годината">
+  <div class="days" id="months"></div>
+</section>
+
+<section class="charts">
+  <div class="chartcard">
+    <h3 data-k="monthTitle">Година — производство по месеци (TWh)</h3>
+    <svg id="monthChart" viewBox="0 0 900 240" preserveAspectRatio="none"></svg>
+    <div class="legend" id="monthLegend"></div>
+  </div>
+  <div class="chartcard">
+    <h3 data-k="weekTitle">Примерна седмица — януари (MW)</h3>
+    <svg id="weekChart" viewBox="0 0 900 200" preserveAspectRatio="none"></svg>
+    <div class="legend" id="weekLegend"></div>
+  </div>
+</section>
+
+<footer class="src" id="src">Данни: Ember/lowcarbonpower 2025 · Wikipedia (АЕЦ, ВЕЦ, солар, вятър) · GlobalData/GEM (въглища) · PVGIS (слънце/вятър по час) · учебен модел, не инвестиционен съвет.</footer>
+
+<div id="helpModal" class="modal" hidden>
+  <div class="modalbg"></div>
+  <div class="modalbox" role="dialog" aria-modal="true">
+    <div class="modalhead"><h2>GreenShift · Ниво 3 — Държава</h2><button id="helpClose" class="chip" aria-label="Затвори">✕</button></div>
+    <div class="modalbody" id="helpBody"></div>
+  </div>
+</div>
+
+<div id="tip" class="tip" role="tooltip"></div>
+<script src="data.js?v=17"></script>
+<script src="data-bg.js?v=17"></script>
+<script src="map-bg.js?v=17"></script>
+<script src="sim-core.js?v=17"></script>
+<script src="icons.js?v=17"></script>
+<script src="level3.js?v=17"></script>
+</body>
+</html>

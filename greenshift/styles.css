@@ -258,3 +258,15 @@ body.lvl2.present .timebar{display:block}
 .modalbody p,.modalbody li{color:#c3d0db;margin:0 0 6px}
 .modalbody ul{margin:0;padding-left:18px}
 @media(max-width:620px){.dgrid{grid-template-columns:auto 1fr}}
+
+/* ================= Level 3 — Country ================= */
+.bgscene{aspect-ratio:900/520}
+#bgMarkers circle{transition:r .18s ease-out, opacity .18s ease-out}
+body.lvl3.present .controlsbar:not(.timebar){display:none}
+body.lvl3.present .charts{display:grid}
+body.lvl3.present .timebar{display:block}
+
+.maplegend{position:absolute;left:10px;bottom:8px;display:flex;gap:10px;flex-wrap:wrap;
+  font-size:10.5px;color:#93a1b0;background:rgba(10,16,22,.72);border:1px solid var(--line);
+  border-radius:9px;padding:5px 8px}
+.maplegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
