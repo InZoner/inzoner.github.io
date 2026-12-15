@@ -26,7 +26,7 @@ const CO2={pv:45,wind:11,hydro:24,coal:1000,gas:400,imp:275,v2g:0};        // g/
 const FUEL_GAS=55, FUEL_COAL=35;   // €/MWh_e гориво (без въглеродната цена)
 const PRICE={pv:45,wind:60,hydro:55,coal:FUEL_COAL,gas:FUEL_GAS,imp:120,imp_off:60,v2g:40,un:2000}; // €/MWh
 const CARBON_PRICE=80;                                                      // €/t
-const HEAT_BASE=14;          // MW_th при 0 °C (районна топлина за ~12 000 домакинства)
+const HEAT_BASE=45;          // MW_th при 0 °C — районна топлина за целия град (~38 000 домакинства × ~1,2 kW_th)
 const HEAT_RATIO=0.55;       // ел. мощност / топлинна мощност на CHP
 const RAMP_GAS=0.60, RAMP_COAL=0.25;  // част от мощността за час
 const H_GRID=3.0, S_GRID=9000;        // инерция и мощност на националната мрежа, s/MW
@@ -99,7 +99,7 @@ function simulate(cfg){
 
     /* --- топлинно-водена газова когенерация --- */
     const chpFloor = cfg.chpOn
-      ? Math.min(cfg.chpMW, Math.max(cfg.chpMW*0.4, heatMW/HEAT_RATIO))
+      ? Math.min(cfg.chpMW, Math.max(cfg.chpMW*0.4, heatMW*HEAT_RATIO))
       : 0;
     const coalFloor = cfg.coalOn ? cfg.coalMW*0.5 : 0;
     /* пуска се веднага до топлинния минимум; нагоре – колкото позволява рампата */
@@ -264,7 +264,7 @@ const TIPS={
   gridMode:'Свързана мрежа: вносът до лимита е разрешен, а честотата се определя от голямата синхронна зона. Островен режим: вносът е физически 0 MW и честотата зависи само от местната инерция — виж колко бързо пада.',
   gfm:'Grid-forming инвертор на батерията: синтетична инерция ~1 s. Без него батерията само балансира енергия и НЕ помага на честотата.',
   reserve:'Спининг резерв = min(свободна мощност, рампа) за газ и въглища + енергията в батерията над 10 % минимум (ограничена от инвертора) + свободен внос (само в свързана мрежа; при остров е 0). Под 10 % от товара е риск.',
-  chpFloor:'Газ CHP е топлинно-воден: минимумът му е max(40 % от мощността, топлинна нужда/0,55). Затова при Студена −5° върти по-високо, при Мека +4° по-ниско — виж „Газ“ в live лентата.',
+  chpFloor:'Газ CHP е топлинно-воден: минимумът му е max(40 % от мощността, топлинна нужда × 0,55). Затова при Студена −5° върти по-високо, при Мека +4° по-ниско — виж „Газ“ в live лентата.',
   preset0:'60 MW въглища · 60 MW газ · 60 MWp PV · внос ≤ 80 MW · свързана мрежа. Мръсна, но сигурна изходна точка.',
   preset1:'0 MW въглища · 150 MWp PV · 100 MW вятър · 200 MWh батерия · синхронен компенсатор · свързана мрежа. Въглеродът пада наполовина.',
   preset2:'Дункелфлауте: слънце 45 %, вятър 60 %, −5 °C, 50 % термопомпи. Газът върши тежката работа.',
@@ -307,7 +307,7 @@ const TIPS={
   gridMode:'Interconnected: imports up to the cap; frequency is set by the large synchronous area. Islanded: imports are physically 0 MW and frequency depends only on local inertia.',
   gfm:'Grid-forming battery inverter: ~1 s synthetic inertia. Without it the battery only shifts energy and does NOT help frequency.',
   reserve:'Spinning reserve = min(headroom, hourly ramp) for gas and coal + battery energy above a 10 % floor (inverter-limited) + free imports (interconnected only; 0 when islanded). Below 10 % of load is a risk.',
-  chpFloor:'Gas CHP is heat-led: its floor is max(40 % of rating, heat demand/0.55). Cold −5° runs it higher, Mild +4° lower — watch the Gas badge in the live strip.',
+  chpFloor:'Gas CHP is heat-led: its floor is max(40 % of rating, heat demand × 0.55). Cold −5° runs it higher, Mild +4° lower — watch the Gas badge in the live strip.',
   preset0:'60 MW coal · 60 MW gas · 60 MWp PV · imports ≤ 80 MW · interconnected. Dirty but secure starting point.',
   preset1:'0 MW coal · 150 MWp PV · 100 MW wind · 200 MWh battery · synchronous condenser · interconnected. Carbon halves.',
   preset2:'Dunkelflaute: solar 45 %, wind 60 %, −5 °C, 50 % heat pumps. Gas does the heavy lifting.',

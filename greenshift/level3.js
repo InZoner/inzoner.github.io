@@ -61,7 +61,7 @@ function demandAt(i, st) {
   const T = CITIES.lovech.t[i] / 10;
   let mw = MEAN_MW * seasonal * (SHAPE[i % 24] / SHAPE_MEAN);
   /* electrification of heat and transport */
-  mw += st.hpShare / 100 * 2.9e6 * 0.42 * 1.65 / 1000 * clamp((17 - T) / 8, 0.35, 2.2);
+  mw += st.hpShare / 100 * 2.9e6 * 0.42 * 1.65 / 1000 * clamp((17 - T) / 8, 0, 2.2);
   mw += st.hpShare / 100 * 0.35e6 * 0.9 / 1000;
   return mw;
 }
