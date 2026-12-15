@@ -138,6 +138,7 @@
       <div class="m"><span class="mlabel"><span data-k="land">Земя (ха)</span><button class="info" data-tip="land" aria-label="i">i</button></span><span id="mLand" class="mval">—</span></div>
       <div class="m"><span class="mlabel"><span data-k="water">Вода (m³)</span><button class="info" data-tip="water" aria-label="i">i</button></span><span id="mWater" class="mval">—</span></div>
       <div class="m"><span class="mlabel"><span data-k="billHH">Сметка на домакинство</span><button class="info" data-tip="billHH" aria-label="i">i</button></span><span id="mBillHH" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="cyc">Цикли / купен ток</span><button class="info" data-tip="cyc" aria-label="i">i</button></span><span id="mCyc" class="mval">—</span></div>
     </div>
     <div class="live" id="live">
       <span><span data-k="lDemand">Товар</span> <b id="lDem">0</b></span>
@@ -194,6 +195,7 @@
     <div class="sysgrid one">
       <div class="systog" data-tip="dunkel"><svg class="ic"><use href="#i-wind-turbine"/></svg><span data-k="dunkelLabel">Дункелфлауте (мрачно, тихо)</span><input type="checkbox" id="tDunkel"><i class="sw"></i></div>
       <div class="systog" data-tip="syncon"><svg class="ic"><use href="#i-grid"/></svg><span data-k="synLabel">Синхронен компенсатор</span><input type="checkbox" id="tSyn"><i class="sw"></i></div>
+      <div class="systog" data-tip="arb"><svg class="ic"><use href="#i-battery-storage"/></svg><span data-k="arbLabel">Батерия: нощен арбитраж</span><input type="checkbox" id="tArb" checked><i class="sw"></i></div>
     </div>
     <div class="weeknav">
       <button class="pbtn small" id="wkCold" data-k="wkCold">Студена седмица</button>
@@ -234,6 +236,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=10"></script>
 <script src="icons.js?v=10"></script>
-<script src="city.js?v=12"></script>
+<script src="city.js?v=13"></script>
 </body>
 </html>

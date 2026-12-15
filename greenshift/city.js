@@ -23,7 +23,7 @@ const HP_KW_AT0=1.65;                        // средна ел. мощнос�
 const EV_NIGHT_KW=1.4, EV_DAY_KW=0.45, V2G_KW=0.8;
 
 const CO2={pv:45,wind:11,hydro:24,coal:1000,gas:400,imp:275,v2g:0};        // g/kWh
-const PRICE={pv:45,wind:60,hydro:55,coal:80,gas:90,imp:120,v2g:40,un:2000}; // €/MWh
+const PRICE={pv:45,wind:60,hydro:55,coal:80,gas:90,imp:120,imp_off:60,v2g:40,un:2000}; // €/MWh
 const CARBON_PRICE=80;                                                      // €/t
 
 const SHAPE=[0.70,0.66,0.63,0.62,0.64,0.70,0.80,0.92,0.97,0.93,0.88,0.84,
@@ -36,7 +36,7 @@ const WEEK_LEN=168;
 /* ---------- state ---------- */
 const DEF={pvMW:60,windMW:40,hydroMW:8,chpMW:60,coalMW:0,bessMWh:120,importCap:80,windSite:3.0,
            hpShare:30,evShare:10,v2g:false,dr:false,dunkel:false,syncon:false,
-           pvOn:true,windOn:true,hydroOn:true,chpOn:true,coalOn:false,bessOn:true};
+           pvOn:true,windOn:true,hydroOn:true,chpOn:true,coalOn:false,bessOn:true,arb:true};
 const state=Object.assign({},DEF);
 
 /* ---------- wind resource ---------- */
@@ -57,7 +57,7 @@ function simulate(cfg){
   const bessP=bessCap/2;                           // 2 часа
   let soc=bessCap*0.5;
   const ag={demand:0,pv:0,wind:0,hydro:0,coal:0,gas:0,batt:0,v2g:0,imp:0,un:0,cur:0,
-            co2kg:0,cost:0,served:0,sync:0,maxRocof:0,shedH:0,riskH:0,dis:0,chg:0,hsum:0};
+            co2kg:0,cost:0,served:0,sync:0,maxRocof:0,shedH:0,riskH:0,dis:0,chg:0,hsum:0,arb:0};
 
   for(let k=0;k<WEEK_LEN;k++){
     const i=S+k, hod=k%24, T=D.t[i]/10, dow=Math.floor(i/24)%7;
@@ -76,20 +76,26 @@ function simulate(cfg){
     const wind=cfg.windOn?cfg.windMW*windCF(wv):0;
     const hydro=cfg.hydroOn?cfg.hydroMW*0.78:0;     // зимен приток
 
+    /* арбитраж: батерията купува евтин нощен ток и го връща в пика */
+    let arbCh=0;
+    if(cfg.bessOn&&cfg.arb&&hod>=1&&hod<6&&soc<bessCap*0.92){
+      arbCh=Math.max(0,Math.min(bessP,(bessCap-soc)/0.9,cfg.importCap*0.6));
+      soc+=arbCh*0.9;
+    }
     const chpMin=cfg.chpOn?cfg.chpMW*0.4:0;         // топлинен режим – не може на 0
     const coalMin=cfg.coalOn?cfg.coalMW*0.5:0;      // въглищен блок – дълъг старт
-    const g={pv,wind,hydro,coal:coalMin,gas:chpMin,batt:0,v2g:0,imp:0,un:0,cur:0};
+    const g={pv,wind,hydro,coal:coalMin,gas:chpMin,batt:-arbCh,v2g:0,imp:0,un:0,cur:0,arb:arbCh};
 
     let net=pv+wind+hydro+chpMin+coalMin-dem;
 
     if(net>0){                                      // излишък → батерия, после отрязване
       const room=Math.min(bessP,(bessCap-soc)/0.9);
       const ch=Math.max(0,Math.min(net,room));
-      soc+=ch*0.9; g.batt=-ch; g.cur=net-ch;
+      soc+=ch*0.9; g.batt-=ch; g.cur=net-ch;
     }else{
       let def=-net;
-      const dis=Math.max(0,Math.min(def,bessP,soc*0.9));
-      soc-=dis/0.9; g.batt=dis; def-=dis;
+      const dis=arbCh>0?0:Math.max(0,Math.min(def,bessP,soc*0.9));
+      soc-=dis/0.9; g.batt+=dis; def-=dis;
       if(cfg.v2g&&def>0.01){                        // парк от коли дава ток
         const v=Math.min(def,cfg.evShare/100*CARS*V2G_KW/1000);
         g.v2g=v; def-=v;
@@ -110,9 +116,9 @@ function simulate(cfg){
     /* --- accounting --- */
     const served0=dem-g.un;
     const em=(g.pv*CO2.pv+g.wind*CO2.wind+g.hydro*CO2.hydro+g.coal*CO2.coal+
-              g.gas*CO2.gas+g.imp*CO2.imp)/1000;                 // kg/h
+              g.gas*CO2.gas+g.imp*CO2.imp+g.arb*CO2.imp)/1000;    // kg/h
     const cst=(g.pv*PRICE.pv+g.wind*PRICE.wind+g.hydro*PRICE.hydro+g.coal*PRICE.coal+
-               g.gas*PRICE.gas+g.imp*PRICE.imp+g.v2g*PRICE.v2g+g.un*PRICE.un)
+               g.gas*PRICE.gas+g.imp*PRICE.imp+g.arb*PRICE.imp_off+g.v2g*PRICE.v2g+g.un*PRICE.un)
               +em*CARBON_PRICE/1000
               +(cfg.syncon?served0*2:0);
     const served=served0;
@@ -120,12 +126,12 @@ function simulate(cfg){
     ag.demand+=dem; ag.pv+=g.pv; ag.wind+=g.wind; ag.hydro+=g.hydro; ag.coal+=g.coal;
     ag.gas+=g.gas; ag.imp+=g.imp; ag.un+=g.un; ag.cur+=g.cur; ag.v2g+=g.v2g;
     ag.co2kg+=em; ag.cost+=cst; ag.served+=served; ag.sync+=sync;
-    ag.dis+=(g.batt>0?g.batt:0); ag.chg+=(g.batt<0?-g.batt:0);
+    ag.dis+=(g.batt>0?g.batt:0); ag.chg+=(g.batt<0?-g.batt:0); ag.arb+=g.arb;
     ag.maxRocof=Math.max(ag.maxRocof,rocof); ag.hsum+=Heq;
     if(g.un>served*0.005) ag.shedH++;
     if(rocof>5) ag.riskH++;
 
-    out.push({k,i,hod,T,dem,pv:g.pv,wind:g.wind,hydro:g.hydro,coal:g.coal,gas:g.gas,
+    out.push({k,i,hod,T,dem,pv:g.pv,wind:g.wind,hydro:g.hydro,coal:g.coal,gas:g.gas,arb:g.arb,
               batt:g.batt,v2g:g.v2g,imp:g.imp,un:g.un,cur:g.cur,soc,rocof,sync,em,cst});
   }
   return {hours:out,ag,cfg};
@@ -146,7 +152,9 @@ function kpis(r){
   const land=r.cfg.pvMW*1.8+r.cfg.windMW*1.2;
   const water=(a.coal*1.8+a.gas*0.7)/1000;
   const hhBill=a.cost/HH;                    // € за седмица на домакинство (пропорционално)
-  return {unPct,co2,res,cost,curt,impPct,inertia,pm,land,water,hhBill,
+  const cap=Math.max(r.cfg.bessOn?r.cfg.bessMWh*0.9:1,1);
+  const cycles=a.dis/cap, arb=a.arb, battIn=a.dis+a.chg*0;
+  return {unPct,co2,res,cost,curt,impPct,inertia,pm,land,water,hhBill,cycles,arb,battThrough:(a.dis+a.chg),
           maxRocof:a.maxRocof,shedH:a.shedH,riskH:a.riskH,
           demMWh:a.demand,servedMWh:a.served};
 }
@@ -155,12 +163,12 @@ function kpis(r){
 const BG={};
 $$('[data-k]').forEach(el=>{BG[el.dataset.k]=el.textContent;});
 const EN={unserved:'Unserved demand',co2:'CO₂ intensity',res:'Renewable share',cost:'System cost',
-  rocof:'Frequency (RoCoF)',inertia:'Inertia H (s)',curt:'Curtailed surplus',import:'Imports',
+  rocof:'Frequency (RoCoF)',inertia:'Inertia H (s)',curt:'Curtailed surplus',import:'Imports',cyc:'Battery cycles / grid charge',
   pm:'Air (PM2.5 index)',land:'Land (ha)',water:'Water (m³)',billHH:'Household weekly cost',
   lDemand:'Demand',lWind:'Wind',lHydro:'Hydro',lGas:'Gas',lCoal:'Coal',lBatt:'Battery',lImp:'Imports',lUn:'Unserved',
   pin:'📌 Pin this',cmpHint:'Pin a configuration, then change something — you will see the delta.',
   plants:'Plants',sizes:'Capacities',demand:'Demand',scenario:'Scenario',missions:'Missions',
-  v2gLabel:'V2G from cars',drLabel:'Peak shaving',dunkelLabel:'Dunkelflaute (dark, calm)',synLabel:'Synchronous condenser',
+  v2gLabel:'V2G from cars',drLabel:'Peak shaving',dunkelLabel:'Dunkelflaute (dark, calm)',synLabel:'Synchronous condenser',arbLabel:'Battery: night arbitrage',cyc:'Battery cycles / grid charge',
   wkCold:'Cold week',wkMild:'Mild week',coalTag:'COAL',gasTag:'GAS',
   weektitle:'Week — generation and demand (MW)',
   freqtitle:'Frequency — islanded RoCoF after losing the largest unit (Hz/s)',
@@ -175,6 +183,7 @@ const TIPS={
   cost:'Среден разход за системата: гориво, въглеродна цена 80 €/t, внос и санкция за недостиг. Не е сметката на потребителя.',
   rocof:'RoCoF при островен режим (ако връзката с националната мрежа падне) — колко бързо пада честотата при загуба на най-големия блок. Над 1,5 Hz/s релетата изключват. Причината: малко въртящи се маси (инерция).',
   inertia:'Дял на синхронните машини (газ, въглища, хидро) в товара. Слънцето и вятърът през инвертор НЕ добавят инерция.',
+  cyc:'Цикли на батерията / купен ток',
   curt:'Излишък, който не е могъл да се съхрани или продаде и е изключен от панелите/турбините. Загубена стойност.',
   import:'Внос от съседната мрежа. Дава ток, но увеличава зависимостта и цената.',
   pm:'Индекс на фините прахове от горенето. Въглищата замърсяват ~6 пъти повече от газа на MWh.',
@@ -195,6 +204,8 @@ const TIPS={
   importCap:'Колко MW може да се внасят. Съседът не е безкраен.',
   site:'Колко по-силен е вятърът на хъба спрямо 10 m измерване (ръб/планина). В Ловешката долина 10 m вятърът е 1,78 m/s — почти нула; на хребета е използваем.',
   syncon:'Синхронен компенсатор: въртяща се маса без гориво. Добавя инерция (по-бавно падане на честотата) на цена ~2 €/MWh. Реална технология, която България използва.',
+  arb:'Арбитраж: батерията купува евтин нощен ток (01–05ч, ~60 €/MWh) и го продава/ползва в пика вместо скъпата централа. Затова батерията има смисъл и без излишък от ВЕИ.',
+  cyc:'Колко пълни цикъла прави батерията за седмицата и колко MWh е купила от мрежата за арбитраж. 3–7 цикъла/седмица е нормално за градска батерия, но износва клетките.',
   missions:'Три задачи. Промени конфигурацията, докато и трите светнат зелено.'},
  en:{unserved:'Share of demand no plant could serve — that is a real blackout. Above 1% for a week is a failure.',
   co2:'Grams of CO₂ per kWh delivered, imports included. Coal is ~1000 g/kWh — 20× solar.',
@@ -222,6 +233,8 @@ const TIPS={
   importCap:'How many MW can be imported. The neighbour is not infinite.',
   site:'How much stronger the wind is at hub height versus the 10 m measurement (ridge/mountain). In the Lovech valley the 10 m wind is 1.78 m/s — near zero; on the ridge it is usable.',
   syncon:'Synchronous condenser: spinning mass with no fuel. Adds inertia (frequency falls slower) at ~2 €/MWh. A real technology Bulgaria uses.',
+  arb:'Arbitrage: the battery buys cheap night power (01–05h, ~60 €/MWh) and uses it at peak instead of the expensive unit. This is why a battery earns its keep even with no renewable surplus.',
+  cyc:'Week cycles and MWh bought from the grid for arbitrage. 3–7 cycles/week is normal for a city battery, but it wears the cells.',
   missions:'Three tasks. Change the configuration until all three go green.'}};
 
 const tipsFor=l=>TIPS[l==='en'?'en':'bg'];
@@ -326,6 +339,7 @@ function renderMetrics(){
   $('#mLand').textContent=fmt(K.land,0)+' ha';
   $('#mWater').textContent=fmt(K.water,0)+' m³';
   $('#mBillHH').textContent=fmt(K.hhBill,1)+' €';
+  $('#mCyc').textContent=fmt(K.cycles,1)+' / '+fmt(Math.round(K.arb))+' MWh';
   if(pin)renderCompare();
 }
 
@@ -527,7 +541,7 @@ function syncUI(){
   $('#tV2g').checked=state.v2g;$('#tDr').checked=state.dr;$('#tDunkel').checked=state.dunkel;
   $$('#plantTogs input').forEach(i=>{const k=i.dataset.key;if(k)i.checked=!!state[k];});
   $('#sSite').value=state.windSite;$('#vSite').textContent=state.windSite.toFixed(1);
-  $('#tSyn').checked=state.syncon;
+  $('#tSyn').checked=state.syncon;$('#tArb').checked=state.arb;
 }
 
 const URLMAP={pv:'pvMW',wind:'windMW',hydro:'hydroMW',chp:'chpMW',coal:'coalMW',bess:'bessMWh',
@@ -535,13 +549,13 @@ const URLMAP={pv:'pvMW',wind:'windMW',hydro:'hydroMW',chp:'chpMW',coal:'coalMW',
 function saveURL(){
   const p=new URLSearchParams();
   for(const q in URLMAP)p.set(q,state[URLMAP[q]]);
-  ['v2g','dr','dunkel','coalOn','syncon'].forEach(q=>{if(state[q])p.set(q,1);});
+  ['v2g','dr','dunkel','coalOn','syncon','arb'].forEach(q=>{if(state[q])p.set(q,1);});
   history.replaceState(null,'','?'+p.toString());
 }
 function loadURL(){
   const p=new URLSearchParams(location.search);
   for(const q in URLMAP){if(p.has(q)){const v=+p.get(q);if(Number.isFinite(v))state[URLMAP[q]]=v;}}
-  ['v2g','dr','dunkel','coalOn','syncon'].forEach(q=>{if(p.has(q))state[q]=true;});
+  ['v2g','dr','dunkel','coalOn','syncon','arb'].forEach(q=>{if(p.has(q))state[q]=true;});
   if(state.coalMW>0)state.coalOn=true;
 }
 
@@ -568,7 +582,7 @@ function boot(){
   bindRange('sImp','importCap','vImp');bindRange('sHp','hpShare','vHp');bindRange('sEv','evShare','vEv');
   $('#sSite').addEventListener('input',()=>{state.windSite=+$('#sSite').value;
     $('#vSite').textContent=state.windSite.toFixed(1);refresh();});
-  bindToggle('tV2g','v2g');bindToggle('tDr','dr');bindToggle('tDunkel','dunkel');bindToggle('tSyn','syncon');
+  bindToggle('tV2g','v2g');bindToggle('tDr','dr');bindToggle('tDunkel','dunkel');bindToggle('tSyn','syncon');bindToggle('tArb','arb');
   $('#sCoal').addEventListener('input',()=>{
     if(+$('#sCoal').value>0&&!state.coalOn){state.coalOn=true;
       const b=$$('#plantTogs input').find(i=>i.dataset.key==='coalOn');if(b)b.checked=true;

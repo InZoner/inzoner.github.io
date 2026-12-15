@@ -60,7 +60,8 @@ const settle = (ms = 160) => page.waitForTimeout(ms);
 const k = () => page.evaluate(() => {
   const q = window.GS2.k;
   return { un: q.unPct, co2: q.co2, res: q.res, cost: q.cost, rocof: q.maxRocof,
-    H: q.inertia, curt: q.curt, imp: q.impPct, pm: q.pm, land: q.land, hh: q.hhBill, shed: q.shedH };
+    H: q.inertia, curt: q.curt, imp: q.impPct, pm: q.pm, land: q.land, hh: q.hhBill, shed: q.shedH,
+    cycN: q.cycles, arb: q.arb };
 });
 const hours = () => page.evaluate(() => window.GS2.result.hours.map(h => ({ ...h })));
 const setRange = async (id, v) => { await page.evaluate(([i, val]) => {
@@ -102,7 +103,7 @@ try {
     let worst = 0;
     for (const h of window.GS2.result.hours) {
       /* batt > 0 = discharge (a source), batt < 0 = charging (a sink); cur = curtailed */
-      const supply = h.pv + h.wind + h.hydro + h.gas + h.coal + h.imp + h.v2g;
+      const supply = h.pv + h.wind + h.hydro + h.gas + h.coal + h.imp + h.v2g + h.arb;
       worst = Math.max(worst, Math.abs(supply + h.batt + h.un - h.cur - h.dem));
     }
     return worst;
@@ -173,6 +174,21 @@ try {
   ok('…and the containers visibly fill', Math.max(...bars) > 2, bars.map(b => b.toFixed(1)).join(','));
   await setRange('sImp', 0);
   ok('import cap 0 forces local supply', (await k()).imp < 30, (await k()).imp.toFixed(0) + '%');
+
+  /* the battery must EARN its place — this is what makes the toggle meaningful */
+  await openPage();
+  const withArb = await k();
+  ok('battery runs real cycles in a week', withArb.cycN > 5, withArb.cycN.toFixed(1) + ' cycles');
+  ok('battery buys cheap night power', withArb.arb > 500, withArb.arb.toFixed(0) + ' MWh');
+  await setToggle('tArb', false);
+  const noArb = await k();
+  ok('night arbitrage measurably cuts system cost', noArb.cost > withArb.cost + 1,
+    `${withArb.cost.toFixed(1)} → ${noArb.cost.toFixed(1)} €/MWh with arbitrage off`);
+  await plantToggle('bessOn', false);
+  const noBess = await k();
+  ok('switching the battery off costs even more', noBess.cost > noArb.cost,
+    `${noArb.cost.toFixed(1)} → ${noBess.cost.toFixed(1)} €/MWh with no battery`);
+  ok('…and the battery never charges then', noBess.cycN === 0, String(noBess.cycN));
 
   /* ---------------- demand side ---------------- */
   section('Demand side');
