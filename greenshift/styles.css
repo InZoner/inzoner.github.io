@@ -270,3 +270,7 @@ body.lvl3.present .timebar{display:block}
   font-size:10.5px;color:#93a1b0;background:rgba(10,16,22,.72);border:1px solid var(--line);
   border-radius:9px;padding:5px 8px}
 .maplegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+
+.modaltable{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 4px}
+.modaltable th,.modaltable td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.modaltable th{color:#6f7d8c;font-weight:600;text-transform:uppercase;letter-spacing:.3px;font-size:10.5px}

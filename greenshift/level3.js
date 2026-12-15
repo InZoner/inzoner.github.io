@@ -67,57 +67,93 @@ function demandAt(i, st) {
 }
 
 /* ---------- simulation ---------- */
+const PSH_H = 6;                                        // часове на пълен басейн
+const pshCapMWh = st => (st.psh ? 1239 * PSH_H * 0.75 : 0);
+const battCapMWh = st => st.battGWh * 1000;
+
+/* ядрена: ремонти, минимален товар, рампа */
+function nuclearAvail(st, mo) {
+  const outage = mo >= 4 && mo <= 7;                    // май–август: един блок на Козлодуй в ремонт
+  const base = (outage ? 1000 : 2000) * 0.90;
+  return { cap: base + st.smrMW * 0.92,
+    minLoad: base * 0.80 + st.smrMW * 0.92 * 0.40,
+    ramp: 0.15 * 2000 + 0.30 * st.smrMW, outage };
+}
+function coalStatus(st) {
+  const cap = coalMW(st);
+  if (cap <= 0.01) return { retired: true, cap: 0,
+    bg: `въглищата са извън експлоатация (${st.year} ≥ ${st.exitYear})`,
+    en: `coal is phased out (${st.year} ≥ ${st.exitYear})` };
+  return { retired: false, cap,
+    bg: `${fmt(cap, 0)} MW остават до ${st.exitYear}`,
+    en: `${fmt(cap, 0)} MW still online until ${st.exitYear}` };
+}
+
 function simulate(st) {
-  const solarMW = st.solarGW * 1000, windMW = st.windMW;
-  const coalCap = coalMW(st), nuc = (2000 + st.smrMW) * 0.85;   // ~85 % капацитетен фактор
-  const pshMW = st.psh ? 1239 : 0, pshPump = st.psh ? 1163 : 0;
-  const battCap = st.psh ? pshMW * 6 * 0.8 + st.battGWh * 1000 : st.battGWh * 1000;
-  const power = (pshPump ? 1163 : 0) + (st.battGWh * 1000 / 2);
-  let soc = battCap * 0.5, prev = { gas: 0, coal: 0 };
+  const solarMW = st.solarGW * 1000, coalCap = coalMW(st);
+  const battPower = Math.max(300, st.battGWh * 1000 / 2);
+  let socP = pshCapMWh(st) * 0.5, socB = battCapMWh(st) * 0.5;
+  let prev = { gas: 0, coal: 0 }, prevNuc = nuclearAvail(st, 0).cap * 0.9;
   const hours = [];
   const ag = { demand: 0, solar: 0, wind: 0, hydro: 0, nuclear: 0, coal: 0, gas: 0,
-    batt: 0, imp: 0, exp: 0, unserved: 0, curtail: 0, kg: 0, euro: 0, peakUn: 0, maxRocof: 0 };
+    batt: 0, psh: 0, imp: 0, exp: 0, unserved: 0, curtail: 0, kg: 0, euro: 0,
+    peakUn: 0, maxRocof: 0, nucSurplus: 0 };
 
   for (let i = 0; i < N; i++) {
-    const dunkel = st.dunkel && MONTH_OF[i] <= 2;
+    const mo = MONTH_OF[i];
+    const dunkel = st.dunkel && mo <= 2;
     const solar = solarMW * SOLAR[i] * (dunkel ? 0.45 : 1);
-    const wind = windMW * SIM.windCF(Math.min(WIND10[i] * 2.2 * (dunkel ? 0.6 : 1), 25));
-    const hydro = (st.psh ? 1974 : 3213) * HYDRO_MONTH[MONTH_OF[i]];
+    const wind = st.windMW * SIM.windCF(Math.min(WIND10[i] * 2.2 * (dunkel ? 0.6 : 1), 25));
+    const hydro = (st.psh ? 1974 : 3213) * HYDRO_MONTH[mo];
     const demand = demandAt(i, st);
 
-    const residual = Math.max(0, demand - nuc);
+    /* ядрена: следва товара, но с ремонти, минимум и рампа */
+    const nv = nuclearAvail(st, mo);
+    /* базова мощност: работи на номинала си; рампата важи при пускане/спиране */
+    let nuc = clamp(nv.cap, prevNuc - nv.ramp, prevNuc + nv.ramp);
+    prevNuc = nuc;
+    const nucSurplus = Math.max(0, nuc - demand);
+
     const r = SIM.dispatchHour(
       { gridMode: 'sync', importCap: st.impCap, ramps: { gas: 400 * 0.6, coal: Math.max(coalCap * 0.25, 1) } },
       {
-        demand: residual,
+        demand: Math.max(0, demand - nuc),
         res: { solar, wind, hydro },
         thermal: { gasMax: 400, gasMinFrac: 0, coalMax: coalCap, coalMinFrac: 0.3, heatDemand: 0, heatRatio: 0.55 },
-        storage: { soc, cap: battCap, power }, prev, v2g: 0
+        storage: { soc: socP, cap: pshCapMWh(st), power: st.psh ? 1239 : 0, eff: 0.75 },
+        battery: battCapMWh(st) > 0 ? { soc: socB, cap: battCapMWh(st), power: battPower, eff: 0.92 } : null,
+        prev, v2g: 0
       });
-    const f = r.flows; soc = r.soc; prev = r.next;
-    f.nuclear = nuc;
-    /* exports: sell the surplus instead of curtailing */
-    let exp = 0;
-    if (st.export && f.curtail > 0) { exp = Math.min(f.curtail, IC_TOTAL); f.curtail -= exp; }
-    /* nuclear covers demand in the model, so subtract it before dispatch? -> it is added below */
-    const a = SIM.accountHour(f, CO2, PRICE);
-    a.kg += nuc * CO2.nuclear;                     // nuclear carbon is small but counted
-    a.euro += nuc * PRICE.nuclear;
-    a.euro -= exp * PRICE.exp;                     // export revenue
+    const f = r.flows; socP = r.soc; socB = r.socF || 0; prev = r.next;
+
+    /* излишък: износ до нетния лимит на връзките, останалото се отрязва */
+    let surplus = f.curtail + nucSurplus, exp = 0;
+    if (st.export && surplus > 0) {
+      exp = Math.min(surplus, Math.max(0, IC_TOTAL - f.imp));
+      surplus -= exp;
+    }
+    ag.nucSurplus += nucSurplus;
+
+    const flows = { solar: f.solar, wind: f.wind, hydro: f.hydro, gas: f.gas, coal: f.coal,
+      imp: f.imp, nuclear: nuc, unserved: f.unserved,
+      batt: Math.max(f.batt, 0) + Math.max(f.battF || 0, 0) };
+    const a = SIM.accountHour(flows, CO2, PRICE);
+    a.euro -= exp * PRICE.exp;
 
     ag.demand += demand; ag.solar += f.solar; ag.wind += f.wind; ag.hydro += f.hydro;
-    ag.nuclear += nuc; ag.coal += f.coal; ag.gas += f.gas; ag.batt += Math.max(f.batt, 0);
-    ag.imp += f.imp; ag.exp += exp; ag.unserved += f.unserved; ag.curtail += f.curtail;
+    ag.nuclear += nuc; ag.coal += f.coal; ag.gas += f.gas;
+    ag.psh += Math.max(f.batt, 0); ag.batt += Math.max(f.battF || 0, 0);
+    ag.imp += f.imp; ag.exp += exp; ag.unserved += f.unserved; ag.curtail += surplus;
     ag.kg += a.kg; ag.euro += a.euro; ag.peakUn = Math.max(ag.peakUn, f.unserved);
 
-    const syncMW = f.gas + f.coal + f.hydro;
     const Heq = (f.hydro * 3 + f.gas * 5 + f.coal * 6 + nuc * 6) / MEAN_MW;
-    const rocof = clamp(1000 * 50 / (2 * Math.max(Heq, 0.05) * MEAN_MW), 0, 20); // loss of one 1000 MW Kozloduy unit
+    const rocof = clamp(1000 * 50 / (2 * Math.max(Heq, 0.05) * MEAN_MW), 0, 20);
     ag.maxRocof = Math.max(ag.maxRocof, rocof);
 
-    hours.push({ i, hod: i % 24, mo: MONTH_OF[i], demand, solar, wind, hydro, nuclear: nuc,
-      coal: f.coal, gas: f.gas, batt: f.batt, imp: f.imp, exp, unserved: f.unserved,
-      curtail: f.curtail, soc, rocof, kg: a.kg, euro: a.euro });
+    hours.push({ i, hod: i % 24, mo, demand, solar, wind, hydro, nuclear: nuc,
+      coal: f.coal, gas: f.gas, batt: f.batt, battF: f.battF || 0,
+      imp: f.imp, exp, unserved: f.unserved, curtail: surplus, soc: socP, socB,
+      rocof, kg: a.kg, euro: a.euro, nucOutage: nv.outage });
   }
   return { hours, ag, st };
 }
@@ -129,7 +165,14 @@ function kpis(r, st) {
   const res = clamp((a.solar + a.wind + a.hydro) / Math.max(served, 1) * 100, 0, 100);
   const nucPct = clamp(a.nuclear / Math.max(served, 1) * 100, 0, 100);
   const coalTWh = a.coal / 1e6, expTWh = a.exp / 1e6, impTWh = a.imp / 1e6;
+  const carbonEuro = a.kg / 1000 * PRICE.carbonPerT;
+  const carbonShare = carbonEuro / Math.max(a.euro, 1) * 100;
+  const cs = coalStatus(st);
+  const winterPeak = Math.max(...r.hours.filter(h => h.mo <= 1).map(h => h.demand));
+  const summerPeak = Math.max(...r.hours.filter(h => h.mo >= 5 && h.mo <= 7).map(h => h.demand));
   return {
+    coalStatus: cs, winterPeak, summerPeak, carbonShare, carbonEuro,
+    pshTWh: a.psh / 1e6, battTWh: a.batt / 1e6, nucSurplusTWh: a.nucSurplus / 1e6,
     co2: a.kg / Math.max(served, 1), res, nucPct, coalTWh, expTWh, impTWh,
     unPct: a.unserved / Math.max(a.demand, 1) * 100, unTWh: a.unserved / 1e6, peakUn: a.peakUn,
     cost: a.euro / Math.max(served, 1), rocof: a.maxRocof,
@@ -161,18 +204,18 @@ let lang = 'bg';
 /* ---------- tooltips ---------- */
 const TIPS = {
   bg: {
-    co2: 'Грамове CO₂ на доставен kWh. Въглища 1000, газ 400, внос 275, ядрена 12, слънце 45, вятър 11, хидро 24.',
-    res: 'Дял на слънце+вятър+хидро в доставената енергия. Ядрената е нисковъглеродна, но не е ВЕИ.',
-    nuc: 'Козлодуй 2 × 1000 MW. Ядрената дава ~38 % от тока и нулева инерционна загуба — тя е гръбнакът.',
-    unserved: 'Енергия, която никой източник не е доставил. Пикът (MW) решава дали релетата изключват.',
-    cost: 'Гориво/LCOE + CO₂ × 80 €/t + внос 120 €/MWh − износ 60 €/MWh + санкция 2000 €/MWh за недостиг.',
-    coal: 'Колко въглищна енергия е произведена за годината и колко MW въглищни мощности са останали при избрания график.',
-    trade: 'Износът е активен избор: продаваш излишъка на 60 €/MWh вместо да го отрежеш. Вносът е до лимита.',
-    rocof: 'RoCoF при загуба на един блок на Козлодуй (1000 MW) в островен режим: ΔP·50/(2·H·S_base).',
-    pmF: 'PM2.5 индекс = 2,2 × средни въглищни MW + 0,35 × средни газови MW. Вносът не замърсява тук.',
-    landF: 'Земя = 1,8 ha/MW солар + 1,2 ha/MW вятър.',
-    waterF: 'Вода = 1,8 m³/MWh въглища + 0,7 газ (охлаждане).',
-    waste: 'Високоактивни отпадъци ≈ 0,6 t на TWh ядрена енергия — малък обем, дълъг живот.',
+    co2: 'CO₂ интензитет = Σ(доставени MWh × g/kWh) / Σ доставени MWh. Коефициенти: въглища 1000, газ 400, внос 275, ядрена 12, слънце 45, вятър 11, хидро 24 g/kWh. Мерна единица: g CO₂ на kWh.',
+    res: 'ВЕИ дял = (слънце + вятър + хидро) / доставена енергия × 100, ограничен до 100 %. Ядрената не влиза — тя е нисковъглеродна, но не е ВЕИ.',
+    nuc: 'Ядрена = произведена ядрена енергия / доставена × 100. Модел: 2×1000 MW при 90 % готовност, един блок в ремонт май–август, минимум 80 % товар, рампа 15 %/ч. SMR: 92 % готовност, минимум 40 %, рампа 30 %/ч.',
+    unserved: 'Недостиг = Σ(товар − доставено). Показваме % от годишния товар, пика в MW и TWh. Причината обикновено е липса на гъвкавост (рампи, батерии, внос), не на енергия.',
+    cost: 'Цена = Σ[гориво/LCOE: ядрена 30, солар 45, вятър 60, хидро 55, газ 55, въглища 35 €/MWh] + CO₂(kg)/1000 × 80 €/t + внос 120 €/MWh − износ 60 €/MWh + недостиг 2000 €/MWh, разделено на доставените MWh.',
+    coal: 'Въглища/година = произведени въглищни MWh. Налична мощност = 2 445 MW × clamp((изход − година)/(изход − 2025), 0…1). Ако година ≥ изход, мощността е 0 MW и това се отбелязва изрично.',
+    trade: 'Износ = min(излишък, 4 000 MW − внос) при 60 €/MWh; внос = до зададения лимит при 120 €/MWh; отрязан излишък = каквото остане неизнесено и несъхранено. Нетно = износ − внос.',
+    rocof: 'RoCoF (остров) = ΔP·f₀/(2·H·S_base) при ΔP = 1000 MW (загуба на един блок на Козлодуй), f₀ = 50 Hz, S_base = среден годишен товар ≈ 4 050 MW. H идва само от синхронни машини: ядрена (6 s), газ (5 s), въглища (6 s), хидро (3 s). При 100 % ВЕИ + склад H → 0 и RoCoF експлодира.',
+    pmF: 'Прах (t/година) = въглищни MWh × 0,35 kg/MWh + газови MWh × 0,06 kg/MWh, разделено на 1000. Вносът не замърсява града, затова не влиза тук, но CO₂ му се брои.',
+    landF: 'Земя (ha) = 1,8 × соларни MW + 1,2 × вятърни MW. Ядрената и въглищата ползват съществуващи площадки и не влизат.',
+    waterF: 'Вода (m³/година) = въглищни MWh × 1,8 + газови MWh × 0,7 (охлаждане). Хидрото ползва водата, но не я губи.',
+    waste: 'Ядрени отпадъци (t) = ядрена енергия (TWh) × 0,6 t/TWh — високоактивни, след преработка. Малък обем, дълъг живот; мащабира се с реално произведения ток, не с мощността.',
     grid: 'Година, график за изход от въглища, лимит на вноса и електрификация на отоплението.',
     build: 'Колко ВЕИ, батерии и нови ядрени мощности строиш до симулираната година.',
     scenario: 'Износът е избор. „Зимна тъмна тишина“ намалява слънцето и вятъра за януари–март.',
@@ -195,18 +238,18 @@ const TIPS = {
     preset4: '100 % ВЕИ опит: 20 GW солар, 6 GW вятър, 20 GWh батерии, без газ и въглища.'
   },
   en: {
-    co2: 'Grams of CO₂ per kWh delivered. Coal 1000, gas 400, imports 275, nuclear 12, solar 45, wind 11, hydro 24.',
-    res: 'Solar+wind+hydro share of delivered energy. Nuclear is low-carbon but not renewable.',
-    nuc: 'Kozloduy 2 × 1000 MW. Nuclear supplies ~38 % of electricity and is the backbone.',
-    unserved: 'Energy no source delivered. The peak (MW) decides whether relays trip.',
-    cost: 'Fuel/LCOE + CO₂ × 80 €/t + imports 120 − exports 60 + 2000 €/MWh unserved penalty.',
-    coal: 'Coal energy produced this year and how much coal capacity is still online under the schedule.',
-    trade: 'Exports are an active choice: sell surplus at 60 €/MWh instead of curtailing it.',
-    rocof: 'Islanded RoCoF after losing one Kozloduy unit (1000 MW): ΔP·50/(2·H·S_base).',
-    pmF: 'PM2.5 index = 2.2 × mean coal MW + 0.35 × mean gas MW. Imports do not pollute here.',
-    landF: 'Land = 1.8 ha/MW solar + 1.2 ha/MW wind.',
-    waterF: 'Water = 1.8 m³/MWh coal + 0.7 gas (cooling).',
-    waste: 'High-level waste ≈ 0.6 t per TWh of nuclear energy — small volume, long life.',
+    co2: 'CO₂ intensity = Σ(delivered MWh × g/kWh) / Σ delivered MWh. Factors: coal 1000, gas 400, imports 275, nuclear 12, solar 45, wind 11, hydro 24 g/kWh.',
+    res: 'RES share = (solar+wind+hydro)/delivered × 100, capped at 100 %. Nuclear is excluded — low-carbon, not renewable.',
+    nuc: 'Nuclear share = nuclear energy/delivered × 100. Model: 2×1000 MW at 90 % availability, one unit out May–August, 80 % minimum load, 15 %/h ramp. SMR: 92 % availability, 40 % min, 30 %/h ramp.',
+    unserved: 'Unserved = Σ(load − delivered). We show % of annual demand, peak MW and TWh. It is usually a flexibility problem (ramps, storage, imports), not an energy problem.',
+    cost: 'Cost = Σ[fuel/LCOE: nuclear 30, solar 45, wind 60, hydro 55, gas 55, coal 35 €/MWh] + CO₂(kg)/1000 × 80 €/t + imports 120 − exports 60 + unserved 2000 €/MWh, divided by delivered MWh.',
+    coal: 'Coal/year = coal MWh produced. Available capacity = 2445 MW × clamp((exit − year)/(exit − 2025), 0…1). If year ≥ exit the capacity is exactly 0 MW and that is stated explicitly.',
+    trade: 'Exports = min(surplus, 4000 MW − imports) at 60 €/MWh; imports up to the cap at 120 €/MWh; curtailed surplus is what remains. Net = exports − imports.',
+    rocof: 'Islanded RoCoF = ΔP·f₀/(2·H·S_base) with ΔP = 1000 MW (loss of one Kozloduy unit), f₀ = 50 Hz, S_base = mean annual load ≈ 4050 MW. H comes only from synchronous machines: nuclear 6 s, gas 5 s, coal 6 s, hydro 3 s. At 100 % RES + storage H → 0 and RoCoF explodes.',
+    pmF: 'Dust (t/yr) = coal MWh × 0.35 kg/MWh + gas MWh × 0.06 kg/MWh, ÷1000. Imports do not pollute the city so they are excluded here, but their CO₂ is counted.',
+    landF: 'Land (ha) = 1.8 × solar MW + 1.2 × wind MW. Nuclear and coal reuse existing sites.',
+    waterF: 'Water (m³/yr) = coal MWh × 1.8 + gas MWh × 0.7 (cooling).',
+    waste: 'Nuclear waste (t) = nuclear energy (TWh) × 0.6 t/TWh of high-level waste. Small volume, long life; scales with energy actually generated, not capacity.',
     grid: 'Year, coal-exit schedule, import cap and heat electrification.',
     build: 'How much RES, storage and new nuclear you build by the simulated year.',
     scenario: 'Exports are a choice. “Winter dark doldrums” cuts solar and wind in Jan–Mar.',
@@ -285,17 +328,19 @@ function renderMetrics() {
   const st = state;
   $('#mCo2').textContent = fmt(K.co2) + ' g/kWh';
   $('#mCo2').style.color = K.co2 > 250 ? '#ff6b6e' : (K.co2 > 100 ? '#ffb648' : '#3ddc84');
-  $('#mCo2Sub').textContent = fmt(K.genTWh, 0) + ' TWh доставено';
+  $('#mCo2Sub').textContent = fmt(K.genTWh, 0) + ' TWh доставено · зимен пик ' + fmt(K.winterPeak, 0) + ' MW';
   $('#mRes').textContent = fmt(K.res) + ' %';
   $('#mResSub').textContent = fmt(K.curtTWh, 2) + ' TWh отрязано';
   $('#mNuc').textContent = fmt(K.nucPct) + ' %';
-  $('#mNucSub').textContent = fmt((2000 + st.smrMW) / 1000, 1) + ' GW мощност';
+  $('#mNucSub').textContent = fmt(K.nucPct * 0.38, 0) + ' TWh · 2×1000' + (st.smrMW ? ' + ' + st.smrMW + ' SMR' : '');
   $('#mUnserved').textContent = K.unPct < 0.05 ? '0 %' : fmt(K.unPct, 2) + ' %';
   $('#mUnserved').style.color = K.unPct > 1 ? '#ff6b6e' : (K.unPct > 0.1 ? '#ffb648' : '');
   $('#mUnservedSub').textContent = `пик ${fmt(K.peakUn, 0)} MW · ${fmt(K.unTWh, 2)} TWh`;
   $('#mCost').textContent = fmt(K.cost) + ' €/MWh';
+  $('#mCostSub').textContent = fmt(K.carbonShare, 0) + ' % от цената е CO₂';
   $('#mCoal').textContent = fmt(K.coalTWh, 1) + ' TWh';
-  $('#mCoalSub').textContent = fmt(K.coalMW, 0) + ' MW в експлоатация';
+  $('#mCoalSub').textContent = lang === 'bg' ? K.coalStatus.bg : K.coalStatus.en;
+  $('#mCoalSub').style.color = K.coalStatus.retired ? '#3ddc84' : '#ffb648';
   $('#mTrade').textContent = fmt(K.expTWh, 1) + ' / ' + fmt(K.impTWh, 1) + ' TWh';
   $('#mTradeSub').textContent = (K.tradeBal >= 0 ? '+' : '') + fmt(K.tradeBal, 1) + ' TWh нетно';
   $('#mRocof').textContent = fmt(K.rocof, 2) + ' Hz/s';
@@ -516,36 +561,52 @@ function playLoop() {
   raf = requestAnimationFrame(step);
 }
 function openHelp() {
-  $('#helpBody').innerHTML = lang === 'bg' ? `
-    <h3>Какво е това</h3><p>България, една пълна година, часова стъпка. Мощностите и централите са реални (2025); диспечингът е общият <b>sim-core</b> модул от Ниво 2.</p>
+  const cs = coalStatus(state);
+  const presetRows = PRESETS.map((p, k) => {
+    const x = p.set;
+    return `<tr><td>${lang === 'bg' ? p.bg : p.en}</td>
+      <td>${x.year} / ${x.exitYear}</td><td>${x.solarGW} / ${x.windMW}</td>
+      <td>${x.battGWh} GWh${x.smrMW ? ' · ' + x.smrMW + ' MW SMR' : ''}</td>
+      <td>${x.dunkel ? (lang === 'bg' ? 'да' : 'yes') : '—'}</td></tr>`;
+  }).join('');
+  $('#helpBody').innerHTML = (lang === 'bg' ? `
+    <h3>Какво е това</h3><p>България, една пълна година, часова стъпка. Мощностите и централите са реални (2025); диспечингът е общият <b>sim-core</b> модул.</p>
     <h3>Формули</h3><ul>
-      <li><b>Товар</b> = 35,5 TWh/год × сезонност × дневен профил + електрификация (термопомпи, EV).</li>
-      <li><b>Въглища</b> = 2 445 MW × clamp((изход − година)/(изход − 2025), 0…1) — линейно изчезване.</li>
-      <li><b>Ядрена</b> = 2 000 MW + SMR, постоянна; CO₂ 12 g/kWh.</li>
-      <li><b>ПАВЕЦ</b> = 1 239 MW турбини / 1 163 MW помпи, ~6 h склад; зарежда от излишък.</li>
-      <li><b>Износ</b> = min(излишък, 4 000 MW), приход 60 €/MWh — активен избор.</li>
-      <li><b>RoCoF</b> = 1000·50/(2·H·S_base); H от хидро/газ/въглища/ядрена; S_base = средногодишен товар.</li>
-      <li><b>CO₂</b> = Σ(MWh × g/kWh)/доставено; <b>цена</b> = гориво + CO₂×80 €/t + внос − износ + санкция.</li>
+      <li><b>Товар</b> = 35,5 TWh/год × сезонност × дневен профил + термопомпи (растат със студa) + EV. Зимният пик е изписан до CO₂ картата.</li>
+      <li><b>Въглища</b> = 2 445 MW × clamp((изход − година)/(изход − 2025), 0…1); при година ≥ изход мощността е <b>точно 0 MW</b> и това е изписано под картата.</li>
+      <li><b>Ядрена</b> = 2×1000 MW при 90 % готовност, един блок в ремонт май–август, минимум 80 % товар, рампа 15 %/ч. <b>SMR</b>: 92 % готовност, минимум 40 %, рампа 30 %/ч. Ядрената не е безкрайно гъвкава — излишъкът ѝ се изнася или отрязва.</li>
+      <li><b>ПАВЕЦ</b> = 1 239 MW турбини, 6 h басейн (≈5 576 MWh), кръгова ефективност <b>75 %</b> — работи на часове и месеци.</li>
+      <li><b>Батерии</b> = отделен бърз пул, кръгова ефективност <b>92 %</b>, разряд ≤ 2 h — отговаря първи на недостиг и поема първи излишъка.</li>
+      <li><b>Износ</b> = min(излишък, 4 000 MW − внос) при 60 €/MWh; <b>внос</b> ≤ зададения лимит при 120 €/MWh; остатъкът е <b>отрязан излишък</b>.</li>
+      <li><b>RoCoF (остров)</b> = 1 000 MW · 50 / (2 · H · S_base), S_base ≈ 4 050 MW (среден годишен товар). H само от синхронни машини: ядрена 6 s, газ 5, въглища 6, хидро 3. При 100 % ВЕИ + склад H → 0.</li>
+      <li><b>CO₂</b> = Σ(MWh × g/kWh)/доставено; <b>цена</b> = гориво (ядрена 30, солар 45, вятър 60, хидро 55, газ 55, въглища 35 €/MWh) + CO₂×80 €/t + внос − износ + 2000 €/MWh недостиг.</li>
+      <li><b>Прах</b> = въглищни MWh × 0,35 + газови × 0,06 kg/MWh (÷1000 → t). <b>Земя</b> = 1,8 ha/MW солар + 1,2 вятър. <b>Вода</b> = 1,8 m³/MWh въглища + 0,7 газ. <b>Отпадъци</b> = ядрени TWh × 0,6 t/TWh.</li>
     </ul>
+    <h3>Гранични условия на сценариите</h3>
+    <table class="modaltable"><thead><tr><th>Сценарий</th><th>година / изход</th><th>солар GW / вятър MW</th><th>склад · SMR</th><th>тъмна тишина</th></tr></thead><tbody>${presetRows}</tbody></table>
     <h3>Опростявания (честно)</h3><ul>
-      <li>Ядрената работи без планови ремонти — реалните спирания вдигат цената.</li>
       <li>Няма мрежови ограничения по клонове и няма пазарни игри.</li>
       <li>Хидрологията е месечен коефициент, не реален приток.</li>
+      <li>Ядрената работи с един планов ремонт, не с два.</li>
     </ul>` : `
-    <h3>What this is</h3><p>Bulgaria, one full year, hourly. Capacities and plants are real (2025); dispatch is the shared <b>sim-core</b> module from Level 2.</p>
+    <h3>What this is</h3><p>Bulgaria, one full year, hourly. Capacities and plants are real (2025); dispatch is the shared <b>sim-core</b> module.</p>
     <h3>Formulas</h3><ul>
-      <li><b>Demand</b> = 35.5 TWh/yr × seasonality × daily shape + electrification.</li>
-      <li><b>Coal</b> = 2 445 MW × clamp((exit − year)/(exit − 2025), 0…1).</li>
-      <li><b>Nuclear</b> = 2 000 MW + SMR, constant; 12 g/kWh.</li>
-      <li><b>PSH</b> = 1 239 MW turbines / 1 163 MW pumps, ~6 h storage.</li>
-      <li><b>Exports</b> = min(surplus, 4 000 MW) at 60 €/MWh — an active choice.</li>
-      <li><b>RoCoF</b> = 1000·50/(2·H·S_base).</li>
+      <li><b>Demand</b> = 35.5 TWh/yr × seasonality × daily shape + heat pumps (cold raises it) + EVs.</li>
+      <li><b>Coal</b> = 2445 MW × clamp((exit − year)/(exit − 2025), 0…1); year ≥ exit gives exactly 0 MW, stated under the card.</li>
+      <li><b>Nuclear</b> = 2×1000 MW at 90 % availability, one unit out May–Aug, 80 % min load, 15 %/h ramp. <b>SMR</b>: 92 %, 40 % min, 30 %/h.</li>
+      <li><b>PSH</b> = 1239 MW turbines, 6 h reservoir (~5576 MWh), 75 % round-trip.</li>
+      <li><b>Batteries</b> = separate fast pool, 92 % round-trip, ≤2 h discharge.</li>
+      <li><b>Exports</b> = min(surplus, 4000 − imports) at 60 €/MWh; remainder is curtailed.</li>
+      <li><b>RoCoF</b> = 1000·50/(2·H·S_base), S_base ≈ 4050 MW; H from nuclear/gas/coal/hydro only.</li>
+      <li><b>Waste</b> = nuclear TWh × 0.6 t/TWh.</li>
     </ul>
+    <h3>Preset boundary conditions</h3>
+    <table class="modaltable"><thead><tr><th>Scenario</th><th>year / exit</th><th>solar GW / wind MW</th><th>storage · SMR</th><th>doldrums</th></tr></thead><tbody>${presetRows}</tbody></table>
     <h3>Simplifications (honest)</h3><ul>
-      <li>Nuclear runs without planned outages.</li>
       <li>No per-line network limits, no market gaming.</li>
       <li>Hydrology is a monthly factor, not real inflow.</li>
-    </ul>`;
+      <li>Nuclear has one planned outage, not two.</li>
+    </ul>`);
   $('#helpModal').hidden = false;
 }
 document.addEventListener('DOMContentLoaded', () => {

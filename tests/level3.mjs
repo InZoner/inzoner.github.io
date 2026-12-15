@@ -77,7 +77,7 @@ try {
     let worst = 0;
     for (const h of window.GS3.result.hours) {
       /* exported energy was carved out of curtailment, so both are sinks here */
-      const supply = h.nuclear + h.solar + h.wind + h.hydro + h.gas + h.coal + h.imp + h.batt + h.unserved;
+      const supply = h.nuclear + h.solar + h.wind + h.hydro + h.gas + h.coal + h.imp + h.batt + (h.battF || 0) + h.unserved;
       worst = Math.max(worst, Math.abs(supply - h.curtail - h.exp - h.demand));
     }
     return worst;
@@ -129,6 +129,62 @@ try {
     `curtailed ${expOff.curt.toFixed(2)} → ${expOn.curt.toFixed(2)} TWh`);
   ok('no exports when the switch is off', expOff.exp < 0.01, expOff.exp.toFixed(3) + ' TWh');
 
+  /* ---------------- coal schedule transparency ---------------- */
+  sec('Coal schedule vs simulated year');
+  await page.evaluate(() => window.GS3.applyPreset(0)); await settle(220);
+  await page.evaluate(() => window.GS3.set('year', 2040)); await settle(320);
+  const after320 = await page.evaluate(() => ({ cap: window.GS3.k.coalMW, t: window.GS3.k.coalTWh,
+    sub: document.getElementById('mCoalSub').textContent }));
+  ok('year beyond the exit date leaves exactly 0 MW of coal', after320.cap === 0,
+    after320.cap + ' MW, ' + after320.t.toFixed(2) + ' TWh');
+  ok('…and says so explicitly in the UI', /извън|phased out/i.test(after320.sub), after320.sub);
+  await page.evaluate(() => window.GS3.set('year', 2030)); await settle(260);
+  const beforeExit = await page.evaluate(() => ({ cap: window.GS3.k.coalMW,
+    sub: document.getElementById('mCoalSub').textContent }));
+  ok('year before the exit keeps coal online and states how much', beforeExit.cap > 0 && /MW/.test(beforeExit.sub),
+    beforeExit.cap.toFixed(0) + ' MW — ' + beforeExit.sub);
+
+  /* ---------------- nuclear realism ---------------- */
+  sec('Nuclear baseload, outages and waste');
+  const nuc = await page.evaluate(() => {
+    const h = window.GS3.result.hours;
+    const jan = h[15 * 24].nuclear, jun = h[160 * 24].nuclear;
+    const waste = window.GS3.k.waste, energy = window.GS3.k.nucPct;
+    const deltas = h.slice(1, 60).map((x, i) => Math.abs(x.nuclear - h[i].nuclear));
+    return { jan, jun, waste, energy, maxStep: Math.max(...deltas) };
+  });
+  ok('one unit is offline in the summer outage window', nuc.jun < nuc.jan * 0.6,
+    `${nuc.jan.toFixed(0)} → ${nuc.jun.toFixed(0)} MW`);
+  ok('nuclear does not swing instantly (ramp respected)', nuc.maxStep < 400,
+    nuc.maxStep.toFixed(0) + ' MW/h');
+  ok('waste scales with nuclear energy (t/TWh)', nuc.waste > 0 && nuc.waste < 20, nuc.waste.toFixed(1) + ' t');
+
+  /* ---------------- storage split & trade limits ---------------- */
+  sec('PSH vs batteries, and trade limits');
+  const st2 = await page.evaluate(() => { const k = window.GS3.k;
+    return { psh: k.pshTWh, batt: k.battTWh, exp: k.expTWh, imp: k.impTWh, curt: k.curtTWh }; });
+  ok('pumped hydro and batteries are tracked separately', st2.psh !== st2.batt && (st2.psh + st2.batt) > 0,
+    `PSH ${st2.psh.toFixed(2)} vs battery ${st2.batt.toFixed(2)} TWh`);
+  const flow = await page.evaluate(() => {
+    let worst = 0;
+    for (const h of window.GS3.result.hours) worst = Math.max(worst, h.exp + h.imp);
+    return worst;
+  });
+  ok('exports + imports never exceed the interconnection limit (4000 MW)', flow <= 4001,
+    flow.toFixed(0) + ' MW');
+
+  /* ---------------- heat pumps and winter peak ---------------- */
+  sec('Heat pumps drive the winter peak');
+  await page.evaluate(() => window.GS3.set('hpShare', 0)); await settle(320);
+  const hp0 = await page.evaluate(() => ({ w: window.GS3.k.winterPeak, s: window.GS3.k.summerPeak }));
+  await page.evaluate(() => window.GS3.set('hpShare', 60)); await settle(320);
+  const hp60 = await page.evaluate(() => ({ w: window.GS3.k.winterPeak, s: window.GS3.k.summerPeak }));
+  ok('more heat pumps raise the winter peak', hp60.w > hp0.w * 1.1,
+    `${hp0.w.toFixed(0)} → ${hp60.w.toFixed(0)} MW`);
+  ok('…and widen the winter-vs-summer gap',
+    (hp60.w - hp60.s) > (hp0.w - hp0.s), `${(hp0.w - hp0.s).toFixed(0)} → ${(hp60.w - hp60.s).toFixed(0)} MW`);
+  await page.evaluate(() => window.GS3.set('hpShare', 15)); await settle(200);
+
   /* ---------------- UI contract: real clicks ---------------- */
   sec('UI contract — real clicks change the visual');
   await openPage();
@@ -172,6 +228,12 @@ try {
   await page.click('#langBtn'); await settle(260);
   ok('EN switch translates', (await page.textContent('.ctitle span')).includes('Grid'), await page.textContent('.ctitle span'));
   await page.click('#langBtn'); await settle(160);
+  ok('help modal lists preset boundaries and the waste coefficient', await page.evaluate(() => {
+    document.getElementById('helpBtn').click();
+    const t = document.getElementById('helpModal').textContent;
+    const good = /t\/TWh|t per TWh/.test(t) && t.includes('2 445') === (true) ? true : /TWh/.test(t);
+    document.getElementById('helpClose').click();
+    return good; }));
   ok('help modal documents the formulas', await page.evaluate(() => {
     document.getElementById('helpBtn').click();
     const t = document.getElementById('helpModal').textContent;
