@@ -104,7 +104,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 .live span{white-space:nowrap}
 
 .controlsbar{max-width:1400px;margin:14px auto 0;padding:0 16px;width:100%;
-  display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:14px;align-items:start}
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px;align-items:start}
 .cgroup{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;
   display:flex;flex-direction:column;gap:10px}
 .cgroup .ctitle{margin:0}
@@ -151,3 +151,30 @@ body.present .exitpresent{display:block}
   .mval{font-size:18px}
 }
 @media (prefers-reduced-motion: reduce){ .sceneglow{transition:none} }
+
+/* ---------- v4: capex, compare, missions, selects ---------- */
+.metrics.capex{border-top:1px dashed #24303c;padding-top:10px;margin-top:2px}
+.metrics.capex .mval{color:#8fd6e8}
+.sel{width:100%;background:#0e141b;color:var(--txt);border:1px solid var(--line);border-radius:8px;
+  padding:8px;font-size:13px;min-height:38px}
+.numrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.numrow label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted)}
+.numrow input{background:#0e141b;color:var(--txt);border:1px solid var(--line);border-radius:7px;
+  padding:6px 8px;font-size:13px;width:100%;font-variant-numeric:tabular-nums}
+.cmp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);
+  border-radius:11px;padding:9px 12px}
+.pbtn.small{padding:7px 11px;font-size:12.5px;width:auto;flex:0 0 auto;min-height:34px}
+.cmpbody{font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cmpchip{background:#16212c;border-radius:8px;padding:3px 8px;color:#cfe0ec;font-variant-numeric:tabular-nums}
+.cmpdelta.good{color:#3ddc84}.cmpdelta.bad{color:#ff8a8d}
+.missions{max-width:1400px;margin:14px auto 0;padding:0 16px;width:100%}
+.mhead{display:flex;gap:12px;align-items:baseline;margin-bottom:8px}
+.mhead span:first-child{font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:#6f7d8c;font-weight:600}
+.mhint{color:#6f7d8c;font-size:11.5px}
+.mcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+.mcard.ok{border-color:#1f5138;background:#0f1c16}
+.mcard .mt{font-size:13px;color:var(--txt);margin-bottom:3px}
+.mcard.ok .mt{color:#3ddc84}
+.mcard .md{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+body.present .missions{display:none}
