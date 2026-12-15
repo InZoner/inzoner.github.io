@@ -20,8 +20,8 @@ b{font-variant-numeric:tabular-nums}
   padding:6px 12px;font-size:13px;cursor:pointer;min-height:32px}
 .chip:hover{border-color:var(--brand-dim)}
 
-.wrap{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;padding:14px 16px 4px;max-width:1400px;margin:0 auto;width:100%}
-.scene{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;min-height:300px}
+.wrap{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;padding:14px 16px 4px;max-width:1400px;margin:0 auto;width:100%;align-items:start}
+.scene{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;aspect-ratio:900/540}
 #sceneSvg{display:block;width:100%;height:100%}
 .sceneglow{position:absolute;inset:0;pointer-events:none;transition:box-shadow .6s;border-radius:var(--radius)}
 
@@ -79,9 +79,48 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 
 .src{max-width:1400px;margin:16px auto 40px;padding:0 16px;width:100%;color:#8592a2;font-size:12px;line-height:1.5}
 
+/* ---------- v2: systems, appliances, deltas ---------- */
+.ctitle{font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:#6f7d8c;margin:14px 0 -2px;font-weight:600}
+.ctitle:first-child{margin-top:0}
+.sysgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.systog{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:10px;padding:8px 10px;font-size:13px;color:var(--muted);cursor:pointer;min-height:44px;
+  transition:.15s;position:relative}
+.systog .ic{width:22px;height:22px;flex:0 0 auto;color:#8395a7}
+.systog span{flex:1}
+.systog.on{border-color:#1f5138;background:#0f1c16;color:var(--txt)}
+.systog.on .ic{color:var(--brand)}
+.systog input{display:none}
+.systog .sw{width:34px;height:20px;border-radius:20px;background:#243040;position:relative;flex:0 0 auto;transition:.15s}
+.systog .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8090a0;transition:.15s}
+.systog.on .sw{background:var(--brand-dim)}
+.systog.on .sw::after{left:16px;background:var(--brand)}
+.mdelta{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:1px;min-height:13px}
+.presets{margin-top:4px}
+.pbtn{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:9px;
+  padding:10px;font-size:13.5px;cursor:pointer;min-height:42px}
+.pbtn:hover{border-color:var(--brand)}
+.lg.exp::before{background:var(--ok)}
+.live span{white-space:nowrap}
+
+.controlsbar{max-width:1400px;margin:14px auto 0;padding:0 16px;width:100%;
+  display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:14px;align-items:start}
+.cgroup{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;
+  display:flex;flex-direction:column;gap:10px}
+.cgroup .ctitle{margin:0}
+.sysgrid.one{grid-template-columns:1fr}
+@media(max-width:1100px){.controlsbar{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){
+  .controlsbar{grid-template-columns:1fr}
+  .sysgrid{grid-template-columns:1fr}
+  .systog{min-height:48px;padding:10px 12px}
+  .live{gap:6px 10px;font-size:12.5px}
+  .mdelta{line-height:1.35}
+  .pbtn{min-height:48px}
+}
+
 @media(max-width:900px){
   .wrap{grid-template-columns:1fr}
-  .scene{min-height:230px}
   .charts{grid-template-columns:1fr}
   .mval{font-size:18px}
 }

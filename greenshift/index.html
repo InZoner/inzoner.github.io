@@ -19,87 +19,177 @@
 <main class="wrap">
   <!-- SCENE -->
   <section class="scene" aria-label="Разрез на дома">
-    <svg id="sceneSvg" viewBox="0 0 820 470" preserveAspectRatio="xMidYMid meet">
+    <svg id="sceneSvg" viewBox="0 0 900 540" preserveAspectRatio="xMidYMid meet">
       <defs>
         <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#2a5fb0"/><stop offset="1" stop-color="#7fb2ea"/>
+          <stop offset="0" stop-color="#3f7fc4"/><stop offset="0.7" stop-color="#8fb8e6"/><stop offset="1" stop-color="#cfe0f2"/>
         </linearGradient>
         <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#0a1224"/><stop offset="1" stop-color="#16233d"/>
+          <stop offset="0" stop-color="#08101f"/><stop offset="1" stop-color="#16233d"/>
+        </linearGradient>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f7fafc"/><stop offset="1" stop-color="#dbe4ec"/>
+        </linearGradient>
+        <linearGradient id="wallSide" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#cfdae4"/><stop offset="1" stop-color="#aebccb"/>
+        </linearGradient>
+        <linearGradient id="roofG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c4654c"/><stop offset="1" stop-color="#8e3d2b"/>
         </linearGradient>
         <linearGradient id="groundG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#4a3b2a"/><stop offset="1" stop-color="#2c2318"/>
+          <stop offset="0" stop-color="#6a5136"/><stop offset="1" stop-color="#3a2c1b"/>
         </linearGradient>
-        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <linearGradient id="pvG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#274b74"/><stop offset="1" stop-color="#16304c"/>
+        </linearGradient>
+        <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".85"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
+        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.28"/>
+        </filter>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
           <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="softshadow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6"/>
         </filter>
       </defs>
 
-      <rect id="sky" x="0" y="0" width="820" height="300" fill="url(#skyDay)"/>
-      <circle id="sun" cx="700" cy="70" r="26" fill="#ffd93d" filter="url(#glow)"/>
+      <!-- SKY -->
+      <rect id="sky" x="0" y="0" width="900" height="352" fill="url(#skyDay)"/>
+      <circle id="sunGlowC" cx="770" cy="82" r="96" fill="url(#sunGlow)"/>
+      <circle id="sun" cx="770" cy="82" r="28" fill="#ffe27a"/>
       <g id="stars" opacity="0"></g>
-
-      <!-- ground -->
-      <rect x="0" y="300" width="820" height="170" fill="url(#groundG)"/>
-      <line x1="0" y1="300" x2="820" y2="300" stroke="#5c4a33" stroke-width="2"/>
-      <text id="groundTempTxt" x="90" y="452" fill="#c9b89a" font-size="13" font-family="ui-monospace,monospace">10.0 °C</text>
-
-      <!-- boreholes -->
-      <g stroke="#b98c5a" stroke-width="3" fill="none">
-        <path d="M70 300 L70 430 Q85 440 100 430 L100 300"/>
-        <path d="M140 300 L140 430 Q155 440 170 430 L170 300"/>
+      <g opacity="0.16" fill="#ffffff">
+        <ellipse cx="150" cy="80" rx="52" ry="18"/><ellipse cx="200" cy="70" rx="38" ry="15"/>
+        <ellipse cx="620" cy="60" rx="46" ry="15"/><ellipse cx="668" cy="52" rx="30" ry="12"/>
       </g>
 
-      <!-- heat pump unit -->
-      <rect x="195" y="250" width="46" height="64" rx="5" fill="#2a3138" stroke="#4a5560" stroke-width="2"/>
-      <circle id="hpFan" cx="218" cy="268" r="11" fill="#111" stroke="#6b7783" stroke-width="2"/>
-      <text id="hpCop" x="218" y="328" text-anchor="middle" fill="#7fe0a8" font-size="12" font-family="ui-monospace,monospace">COP —</text>
+      <!-- GROUND -->
+      <rect x="0" y="352" width="900" height="188" fill="url(#groundG)"/>
+      <rect x="0" y="352" width="900" height="3" fill="#7d9a55"/>
+      <rect x="0" y="352" width="900" height="62" fill="#5b4632" opacity="0.55"/>
+      <path d="M0 414 H900" stroke="#3a2c1b" stroke-width="2" opacity="0.6"/>
+      <text id="groundTempTxt" x="252" y="516" fill="#d8c8ab" font-size="13" font-family="ui-monospace,monospace">10.0 °C</text>
 
-      <!-- house -->
-      <rect x="250" y="200" width="210" height="110" rx="4" fill="#e9eef2" stroke="#c4ccd4" stroke-width="2"/>
-      <polygon points="240,200 355,120 470,200" fill="#b5654a" stroke="#8a4a36" stroke-width="2"/>
-      <!-- PV panels -->
-      <g id="pvPanels">
-        <rect class="pv" x="300" y="168" width="40" height="26" rx="2" fill="#1b2a41" stroke="#3d6ea8" stroke-width="1.5"/>
-        <rect class="pv" x="345" y="160" width="40" height="26" rx="2" fill="#1b2a41" stroke="#3d6ea8" stroke-width="1.5"/>
-        <rect class="pv" x="390" y="152" width="40" height="26" rx="2" fill="#1b2a41" stroke="#3d6ea8" stroke-width="1.5"/>
+      <!-- BOREHOLES -->
+      <g id="boreholes" stroke="#c99a63" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M244 352 L244 470 Q251 482 258 470 L258 352"/>
+        <path d="M272 352 L272 470 Q279 482 286 470 L286 352"/>
       </g>
-      <!-- window warm -->
-      <rect id="winLight" x="285" y="230" width="46" height="40" rx="2" fill="#ffcf6b" opacity="0.0"/>
-      <rect x="360" y="230" width="46" height="40" rx="2" fill="#cfd9e2" stroke="#aeb9c3" stroke-width="1.5"/>
-      <rect x="415" y="245" width="30" height="65" rx="2" fill="#8a4a36"/>
 
-      <!-- battery on wall -->
-      <g>
-        <rect x="470" y="215" width="36" height="56" rx="4" fill="#1d2530" stroke="#4dabf7" stroke-width="2"/>
-        <rect id="battFill" x="475" y="220" width="26" height="46" rx="2" fill="#4dabf7" opacity="0.85"/>
-        <text id="battTxt" x="488" y="288" text-anchor="middle" fill="#8fbff0" font-size="11" text-anchor="middle" font-family="ui-monospace,monospace">0%</text>
+      <!-- HEAT PUMP (outdoor unit) -->
+      <g id="hpUnit" filter="url(#soft)">
+        <rect x="230" y="266" width="68" height="64" rx="9" fill="#333f4a" stroke="#5b6b7a" stroke-width="2"/>
+        <g stroke="#7d8e9d" stroke-width="1.4">
+          <path d="M238 274 V322 M244 274 V322 M250 274 V322 M256 274 V322"/>
+        </g>
+        <circle id="hpFan" cx="284" cy="298" r="17" fill="#141b22" stroke="#6b7d8c" stroke-width="2"/>
+        <g id="hpBlades" stroke="#4f6273" stroke-width="2" stroke-linecap="round">
+          <path d="M284 288 L284 308 M274 298 L294 298"/>
+        </g>
+        <rect x="238" y="330" width="8" height="8" fill="#222c34"/><rect x="282" y="330" width="8" height="8" fill="#222c34"/>
       </g>
+      <text id="hpCop" x="264" y="348" text-anchor="middle" fill="#7fe0a8" font-size="12" font-family="ui-monospace,monospace">COP —</text>
+      <g id="hpOffIcon" opacity="0">
+        <rect x="234" y="272" width="60" height="50" rx="8" fill="#2a3238" stroke="#5a666f" stroke-width="2" stroke-dasharray="4 4"/>
+        <use href="#i-boiler" x="246" y="283" width="36" height="36" color="#d8b25a"/>
+      </g>
+
+      <!-- GROUND SHADOWS -->
+      <g fill="#1a1207" opacity="0.30" filter="url(#softshadow)">
+        <ellipse cx="466" cy="353" rx="142" ry="11"/>
+        <ellipse cx="264" cy="352" rx="42" ry="7"/>
+        <ellipse cx="639" cy="352" rx="27" ry="6"/>
+        <ellipse cx="702" cy="373" rx="92" ry="9"/>
+      </g>
+
+      <!-- HOUSE -->
+      <g filter="url(#soft)">
+        <polygon points="530,230 600,205 600,323 530,348" fill="url(#wallSide)" stroke="#9aa9b8" stroke-width="1.5"/>
+        <rect x="330" y="232" width="200" height="118" fill="url(#wallG)" stroke="#c3ccd6" stroke-width="1.5"/>
+        <polygon points="302,236 455,140 608,236" fill="url(#roofG)" stroke="#7a3423" stroke-width="2"/>
+        <polygon points="455,140 608,236 601,245 309,245 302,236" fill="#7a3423" opacity="0.38"/>
+        <polygon points="455,140 608,236 455,236" fill="#000" opacity="0.07"/>
+        <!-- PV panels on right slope -->
+        <g transform="translate(3,7)" opacity="0.22" fill="#000">
+          <polygon points="486,180 508,167 529,190 507,203"/>
+          <polygon points="516,197 538,184 559,207 537,220"/>
+          <polygon points="546,214 568,201 589,224 567,237"/>
+        </g>
+        <g id="pvPanels">
+          <g class="pv"><polygon points="486,180 508,167 529,190 507,203" fill="url(#pvG)" stroke="#5b8dc4" stroke-width="1.2"/>
+             <path d="M497,173 L507,196 M518,180 L507,196" stroke="#3f6b9c" stroke-width="0.8"/></g>
+          <g class="pv"><polygon points="516,197 538,184 559,207 537,220" fill="url(#pvG)" stroke="#5b8dc4" stroke-width="1.2"/>
+             <path d="M527,190 L537,213 M548,197 L537,213" stroke="#3f6b9c" stroke-width="0.8"/></g>
+          <g class="pv"><polygon points="546,214 568,201 589,224 567,237" fill="url(#pvG)" stroke="#5b8dc4" stroke-width="1.2"/>
+             <path d="M557,207 L567,230 M578,214 L567,230" stroke="#3f6b9c" stroke-width="0.8"/></g>
+        </g>
+        <!-- windows -->
+        <g>
+          <rect x="356" y="262" width="56" height="46" rx="2" fill="#b9d6ec" stroke="#7b8794" stroke-width="3"/>
+          <line x1="384" y1="262" x2="384" y2="308" stroke="#7b8794" stroke-width="2"/>
+          <rect id="winLight1" x="359" y="265" width="22" height="40" fill="#ffcf6b" opacity="0"/>
+          <rect id="winLight2" x="387" y="265" width="22" height="40" fill="#ffcf6b" opacity="0"/>
+        </g>
+        <g>
+          <rect x="430" y="262" width="56" height="46" rx="2" fill="#b9d6ec" stroke="#7b8794" stroke-width="3"/>
+          <line x1="458" y1="262" x2="458" y2="308" stroke="#7b8794" stroke-width="2"/>
+        </g>
+        <!-- door -->
+        <rect x="498" y="286" width="30" height="64" rx="2" fill="#84543b" stroke="#5f3a28" stroke-width="2"/>
+        <circle cx="522" cy="320" r="2.4" fill="#e7c98f"/>
+      </g>
+
+      <!-- RADIATOR -->
+      <g id="radiatorG" opacity="0.95">
+        <rect x="434" y="314" width="48" height="20" rx="2" fill="#dfe6ec" stroke="#aeb9c3" stroke-width="1.5"/>
+        <path d="M440 316 V332 M447 316 V332 M454 316 V332 M461 316 V332 M468 316 V332 M475 316 V332" stroke="#aeb9c3" stroke-width="1"/>
+      </g>
+
+      <!-- HOME BATTERY -->
+      <g id="battUnit" filter="url(#soft)">
+        <rect x="616" y="236" width="46" height="72" rx="7" fill="#1c2632" stroke="#4dabf7" stroke-width="2"/>
+        <g id="battCells">
+          <rect class="bc" x="622" y="284" width="34" height="8" rx="2" fill="#4dabf7"/>
+          <rect class="bc" x="622" y="272" width="34" height="8" rx="2" fill="#4dabf7"/>
+          <rect class="bc" x="622" y="260" width="34" height="8" rx="2" fill="#4dabf7"/>
+          <rect class="bc" x="622" y="248" width="34" height="8" rx="2" fill="#4dabf7"/>
+        </g>
+      </g>
+      <text id="battTxt" x="639" y="326" text-anchor="middle" fill="#9cc7ef" font-size="12" font-family="ui-monospace,monospace">0%</text>
 
       <!-- EV -->
-      <g id="evGroup">
-        <rect x="470" y="345" width="120" height="46" rx="10" fill="#26415e" stroke="#3d6ea8" stroke-width="2"/>
-        <rect x="492" y="352" width="76" height="22" rx="4" fill="#8fc3f0" opacity="0.55"/>
-        <circle cx="495" cy="393" r="10" fill="#111" stroke="#556"/><circle cx="565" cy="393" r="10" fill="#111" stroke="#556"/>
-        <text id="evTxt" x="530" y="330" text-anchor="middle" fill="#8fbff0" font-size="11" font-family="ui-monospace,monospace">EV 0%</text>
+      <g id="evGroup" filter="url(#soft)">
+        <path d="M628 352 q0 -16 14 -18 l14 -14 q4 -5 12 -5 h44 q8 0 12 5 l14 14 q14 2 14 18 v10 q0 6 -6 6 h-112 q-6 0 -6 -6 z"
+              fill="#2c4a68" stroke="#3d6ea8" stroke-width="2"/>
+        <path d="M660 334 l10 -12 q2 -3 6 -3 h22 q4 0 6 3 l10 12 z" fill="#9ecdf0" opacity="0.75"/>
+        <circle cx="656" cy="368" r="12" fill="#141a20" stroke="#5a6a78" stroke-width="3"/>
+        <circle cx="742" cy="368" r="12" fill="#141a20" stroke="#5a6a78" stroke-width="3"/>
+        <circle cx="656" cy="368" r="4" fill="#5a6a78"/><circle cx="742" cy="368" r="4" fill="#5a6a78"/>
       </g>
+      <text id="evTxt" x="700" y="322" text-anchor="middle" fill="#9cc7ef" font-size="12" font-family="ui-monospace,monospace">EV 0%</text>
+      <path id="evCable" d="M632 306 C652 296 650 330 662 336" fill="none" stroke="#4dabf7" stroke-width="2.2" stroke-dasharray="5 4" opacity="0"/>
 
-      <!-- pylon + grid -->
-      <g stroke="#8b93a0" stroke-width="3" fill="none">
-        <path d="M700 300 L690 150 M700 300 L710 150 M678 270 L722 270 M684 230 L716 230 M676 300 L724 300"/>
+      <!-- PYLON -->
+      <g id="pylon" stroke="#9aa6b4" stroke-width="2.5" fill="none" stroke-linejoin="round">
+        <path d="M806 352 L820 150 M854 352 L840 150"/>
+        <path d="M786 168 H874 M794 200 H866 M800 232 H860"/>
+        <path d="M820 150 L806 168 M840 150 L854 168 M806 168 L840 200 M854 168 L820 200 M820 200 L806 232 M840 200 L854 232 M806 232 L840 352 M854 232 L820 352"/>
       </g>
-      <text id="gridTxt" x="700" y="140" text-anchor="middle" fill="#c2c8d0" font-size="12" font-family="ui-monospace,monospace">мрежа</text>
+      <text id="gridTxt" x="830" y="130" text-anchor="middle" fill="#c2ccd6" font-size="12" font-family="ui-monospace,monospace">мрежа</text>
+      <!-- physical wire house -> pylon -->
+      <path d="M600 224 C 700 212, 780 200, 830 178" fill="none" stroke="#5d6874" stroke-width="2"/>
+      <path d="M828 178 L834 181 M826 176 L832 179" stroke="#5d6874" stroke-width="2"/>
 
-      <!-- flow layer -->
+      <!-- FLOW LAYER -->
       <g id="flows"></g>
-      <!-- static flow guide paths (hidden) -->
       <g id="paths" fill="none" stroke="none">
-        <path id="pGround" d="M120 420 L120 300 L200 282 L218 282"/>
-        <path id="pHeat" d="M240 282 L250 270 L300 245"/>
-        <path id="pPv" d="M365 165 L365 200"/>
-        <path id="pBatt" d="M460 250 L487 250"/>
-        <path id="pEv" d="M470 250 L470 365 L590 365"/>
-        <path id="pGrid" d="M460 265 L700 265"/>
+        <path id="pGround" d="M265 468 L265 352 L265 300 L282 300"/>
+        <path id="pHeat" d="M298 300 L330 280 L400 306 L434 322"/>
+        <path id="pPv" d="M520 190 L455 230 L430 250"/>
+        <path id="pBatt" d="M600 258 L616 262"/>
+        <path id="pEv" d="M616 290 L632 300 L648 336"/>
+        <path id="pGrid" d="M600 224 C 700 210, 780 200, 830 178"/>
       </g>
     </svg>
     <div class="sceneglow" id="sceneglow"></div>
@@ -108,42 +198,80 @@
   <!-- PANEL -->
   <section class="panel">
     <div class="metrics">
-      <div class="m big"><span class="mlabel" data-k="selfsuf">Самозадоволяване</span><span id="mSelfsuf" class="mval">—</span></div>
-      <div class="m big"><span class="mlabel" data-k="bill">Сметка / год. (нето)</span><span id="mBill" class="mval">—</span></div>
-      <div class="m"><span class="mlabel" data-k="co2">CO₂ / год.</span><span id="mCo2" class="mval">—</span></div>
-      <div class="m"><span class="mlabel" data-k="comfort">Комфорт</span><span id="mComfort" class="mval">—</span></div>
+      <div class="m big"><span class="mlabel" data-k="selfsuf">Самозадоволяване</span><span id="mSelfsuf" class="mval">—</span><span id="dSelfsuf" class="mdelta"></span></div>
+      <div class="m big"><span class="mlabel" data-k="bill">Сметка / год. (нето)</span><span id="mBill" class="mval">—</span><span id="dBill" class="mdelta"></span></div>
+      <div class="m"><span class="mlabel" data-k="co2">CO₂ / год.</span><span id="mCo2" class="mval">—</span><span id="dCo2" class="mdelta"></span></div>
+      <div class="m"><span class="mlabel" data-k="comfort">Комфорт</span><span id="mComfort" class="mval">—</span><span id="dComfort" class="mdelta"></span></div>
       <div class="m"><span class="mlabel" data-k="selfcon">Самоконсумация</span><span id="mSelfcon" class="mval">—</span></div>
+      <div class="m"><span class="mlabel" data-k="v2h">От колата (V2H)</span><span id="mV2h" class="mval">—</span></div>
+      <div class="m"><span class="mlabel" data-k="imp">Внос от мрежа</span><span id="mImp" class="mval">—</span></div>
+      <div class="m"><span class="mlabel" data-k="exp">Износ към мрежа</span><span id="mExp" class="mval">—</span></div>
     </div>
 
     <div class="live" id="live">
-      <span>PV <b id="lPv">0</b> kW</span>
-      <span>Термопомпа <b id="lHp">0</b> kW</span>
-      <span>Товар <b id="lLoad">0</b> kW</span>
-      <span>Мрежа <b id="lGrid">0</b> kW</span>
+      <span>PV <b id="lPv">0</b></span>
+      <span>Отопление <b id="lHp">0</b></span>
+      <span>Товар <b id="lLoad">0</b></span>
+      <span>Внос <b id="lImp">0</b></span>
+      <span>Износ <b id="lExp">0</b></span>
+      <span>V2H <b id="lV2h">0</b></span>
     </div>
 
-    <div class="controls">
-      <label class="ctrl"><span>PV мощност <b id="vPv">6</b> kWp</span>
-        <input id="sPv" type="range" min="0" max="12" step="0.5" value="6"></label>
-      <label class="ctrl"><span>Домашна батерия <b id="vBatt">10</b> kWh</span>
-        <input id="sBatt" type="range" min="0" max="25" step="1" value="10"></label>
-      <label class="ctrl"><span>Батерия на колата <b id="vEv">60</b> kWh</span>
-        <input id="sEv" type="range" min="40" max="100" step="5" value="60"></label>
-      <label class="ctrl"><span>Изолация <b id="vIns">средна</b></span>
-        <input id="sIns" type="range" min="0" max="3" step="1" value="2"></label>
-      <label class="ctrl"><span>Вътрешна температура <b id="vTset">21</b>°C</span>
-        <input id="sTset" type="range" min="18" max="23" step="1" value="21"></label>
-      <div class="ctrl row2">
-        <label class="seg"><input id="srcGround" type="radio" name="src" checked>Земя-вода</label>
-        <label class="seg"><input id="srcAir" type="radio" name="src">Въздух-вода</label>
-      </div>
-      <div class="ctrl row2">
-        <label class="tog"><input id="tV2h" type="checkbox" checked><span class="sw"></span>V2H (кола→дом)</label>
-        <label class="tog"><input id="tTou" type="checkbox" checked><span class="sw"></span>Дневна/нощна тарифа</label>
-      </div>
-    </div>
   </section>
 </main>
+
+<!-- CONTROLS BAR -->
+<section class="controlsbar">
+  <div class="cgroup">
+    <div class="ctitle" data-k="systems">Системи — включи/изключи</div>
+    <div class="sysgrid">
+      <label class="systog" data-sys="pv"><svg class="ic"><use href="#i-solar-panel"/></svg><span>Солар</span><input type="checkbox" id="sysPv" checked><i class="sw"></i></label>
+      <label class="systog" data-sys="hp"><svg class="ic"><use href="#i-heat-pump-ground"/></svg><span>Термопомпа</span><input type="checkbox" id="sysHp" checked><i class="sw"></i></label>
+      <label class="systog" data-sys="batt"><svg class="ic"><use href="#i-house-battery"/></svg><span>Домашна батерия</span><input type="checkbox" id="sysBatt" checked><i class="sw"></i></label>
+      <label class="systog" data-sys="ev"><svg class="ic"><use href="#i-ev-charger-home"/></svg><span>Кола (V2H)</span><input type="checkbox" id="sysEv" checked><i class="sw"></i></label>
+    </div>
+    <div class="row2 presets">
+      <button id="btnBare" class="pbtn">Гол дом</button>
+      <button id="btnFull" class="pbtn">Пълна система</button>
+    </div>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle" data-k="consumption">Консумация — добави уреди</div>
+    <div class="sysgrid one">
+      <label class="systog" data-app="boiler"><svg class="ic"><use href="#i-boiler"/></svg><span>Ел. бойлер</span><input type="checkbox" id="appBoiler"><i class="sw"></i></label>
+      <label class="systog" data-app="ac"><svg class="ic"><use href="#i-air-conditioner"/></svg><span>Климатик (охл.)</span><input type="checkbox" id="appAc"><i class="sw"></i></label>
+      <label class="systog" data-app="cook"><svg class="ic"><use href="#i-oven"/></svg><span>Готвене с ток</span><input type="checkbox" id="appCook"><i class="sw"></i></label>
+    </div>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle" data-k="sizing">Размери</div>
+    <label class="ctrl"><span>PV мощност <b id="vPv">6</b> kWp</span>
+      <input id="sPv" type="range" min="0" max="12" step="0.5" value="6"></label>
+    <label class="ctrl"><span>Домашна батерия <b id="vBatt">10</b> kWh</span>
+      <input id="sBatt" type="range" min="0" max="25" step="1" value="10"></label>
+    <label class="ctrl"><span>Батерия на колата <b id="vEv">60</b> kWh</span>
+      <input id="sEv" type="range" min="40" max="100" step="5" value="60"></label>
+  </div>
+
+  <div class="cgroup">
+    <div class="ctitle" data-k="settings">Настройки</div>
+    <label class="ctrl"><span>Изолация <b id="vIns">средна</b></span>
+      <input id="sIns" type="range" min="0" max="3" step="1" value="2"></label>
+    <label class="ctrl"><span>Вътрешна температура <b id="vTset">21</b>°C</span>
+      <input id="sTset" type="range" min="18" max="23" step="1" value="21"></label>
+    <div class="ctrl row2">
+      <label class="seg"><input id="srcGround" type="radio" name="src" checked>Земя</label>
+      <label class="seg"><input id="srcAir" type="radio" name="src">Въздух</label>
+    </div>
+    <div class="ctrl row2">
+      <label class="tog"><input id="tV2h" type="checkbox" checked><span class="sw"></span>V2H</label>
+      <label class="tog"><input id="tEvHome" type="checkbox"><span class="sw"></span>Вкъщи</label>
+      <label class="tog"><input id="tTou" type="checkbox" checked><span class="sw"></span>Тарифа</label>
+    </div>
+  </div>
+</section>
 
 <!-- TIMELINE -->
 <section class="timeline">
@@ -165,7 +293,7 @@
   <div class="chartcard">
     <h3 data-k="daytitle">Текущ ден — 24 часа</h3>
     <svg id="dayChart" viewBox="0 0 560 190" preserveAspectRatio="none"></svg>
-    <div class="legend"><span class="lg pv">PV</span><span class="lg load">Товар</span><span class="lg imp">Внос от мрежа</span></div>
+    <div class="legend"><span class="lg pv">PV</span><span class="lg load">Товар</span><span class="lg imp">Внос</span><span class="lg exp">Износ</span></div>
   </div>
   <div class="chartcard">
     <h3 data-k="seastitle">Сезонно разминаване (ключово!)</h3>
@@ -174,9 +302,10 @@
   </div>
 </section>
 
-<footer class="src">Данни: PVGIS (JRC/ЕС), реална година 2020, Ловеч 43.13N 24.71E · тарифи и CO₂ по реални български стойности · модел за учебни цели, не за инвестиционно решение · офлайн, без акаунт, без запис.</footer>
+<footer class="src">Данни: PVGIS (JRC/ЕС), реална година 2020, Ловеч 43.13N 24.71E · тарифи и CO₂ по реални български стойности · икони: energy-icons (MIT, Sam Passmore) · учебен модел, не инвестиционен съвет · офлайн, без акаунт, без запис.</footer>
 
 <script src="data.js"></script>
+<script src="icons.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
