@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GreenShift · Ниво 1 — Дом</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <header class="topbar">
@@ -246,11 +246,11 @@
   <div class="cgroup">
     <div class="ctitle"><span data-k="systems">Системи</span><button class="info" data-tip="systems" aria-label="i">i</button></div>
     <div class="sysgrid">
-      <label class="systog" data-sys="pv"><svg class="ic"><use href="#i-solar-panel"/></svg><span data-k="pv">Солар</span><input type="checkbox" id="sysPv" checked><i class="sw"></i></label>
-      <label class="systog" data-sys="wind"><svg class="ic"><use href="#i-wind-turbine"/></svg><span data-k="wind">Вятър</span><input type="checkbox" id="sysWind" checked><i class="sw"></i></label>
-      <label class="systog" data-sys="hp"><svg class="ic"><use href="#i-heat-pump-ground"/></svg><span data-k="hp">Термопомпа</span><input type="checkbox" id="sysHp" checked><i class="sw"></i></label>
-      <label class="systog" data-sys="batt"><svg class="ic"><use href="#i-house-battery"/></svg><span data-k="batt">Батерия</span><input type="checkbox" id="sysBatt" checked><i class="sw"></i></label>
-      <label class="systog" data-sys="ev"><svg class="ic"><use href="#i-ev-charger-home"/></svg><span data-k="car">Кола</span><input type="checkbox" id="sysEv" checked><i class="sw"></i></label>
+      <div class="systog" data-sys="pv"><svg class="ic"><use href="#i-solar-panel"/></svg><span data-k="pv">Солар</span><input type="checkbox" id="sysPv" checked><i class="sw"></i></div>
+      <div class="systog" data-sys="wind"><svg class="ic"><use href="#i-wind-turbine"/></svg><span data-k="wind">Вятър</span><input type="checkbox" id="sysWind" checked><i class="sw"></i></div>
+      <div class="systog" data-sys="hp"><svg class="ic"><use href="#i-heat-pump-ground"/></svg><span data-k="hp">Термопомпа</span><input type="checkbox" id="sysHp" checked><i class="sw"></i></div>
+      <div class="systog" data-sys="batt"><svg class="ic"><use href="#i-house-battery"/></svg><span data-k="batt">Батерия</span><input type="checkbox" id="sysBatt" checked><i class="sw"></i></div>
+      <div class="systog" data-sys="ev"><svg class="ic"><use href="#i-ev-charger-home"/></svg><span data-k="car">Кола</span><input type="checkbox" id="sysEv" checked><i class="sw"></i></div>
     </div>
     <div class="row2 presets">
       <button id="btnBare" class="pbtn">Гол дом</button>
@@ -261,9 +261,9 @@
   <div class="cgroup">
     <div class="ctitle"><span data-k="consumption">Консумация</span><button class="info" data-tip="apps" aria-label="i">i</button></div>
     <div class="sysgrid one">
-      <label class="systog" data-app="boiler"><svg class="ic"><use href="#i-boiler"/></svg><span>Ел. бойлер</span><input type="checkbox" id="appBoiler"><i class="sw"></i></label>
-      <label class="systog" data-app="ac"><svg class="ic"><use href="#i-air-conditioner"/></svg><span>Климатик</span><input type="checkbox" id="appAc"><i class="sw"></i></label>
-      <label class="systog" data-app="cook"><svg class="ic"><use href="#i-oven"/></svg><span>Готвене</span><input type="checkbox" id="appCook"><i class="sw"></i></label>
+      <div class="systog" data-app="boiler"><svg class="ic"><use href="#i-boiler"/></svg><span>Ел. бойлер</span><input type="checkbox" id="appBoiler"><i class="sw"></i></div>
+      <div class="systog" data-app="ac"><svg class="ic"><use href="#i-air-conditioner"/></svg><span>Климатик</span><input type="checkbox" id="appAc"><i class="sw"></i></div>
+      <div class="systog" data-app="cook"><svg class="ic"><use href="#i-oven"/></svg><span>Готвене</span><input type="checkbox" id="appCook"><i class="sw"></i></div>
     </div>
   </div>
 
@@ -292,7 +292,7 @@
       <select id="selTerrain" class="sel">
         <option value="urban">Покрив в града (слаб)</option><option value="open">Открито поле</option>
       </select></label>
-    <label class="tog"><input id="tStress" type="checkbox"><span class="sw"></span>Студена зима (−6°C)</label>
+    <div class="tog"><input id="tStress" type="checkbox"><span class="sw"></span>Студена зима (−6°C)</div>
   </div>
 
   <div class="cgroup">
@@ -316,10 +316,10 @@
       <label>Извън пик<input id="nOff" type="number" min="0" max="1" step="0.01" value="0.07"></label></div>
     <div class="numrow"><label>Равна<input id="nFlat" type="number" min="0" max="1" step="0.01" value="0.12"></label>
       <label>Изкупуване<input id="nExport" type="number" min="0" max="1" step="0.01" value="0.05"></label></div>
-    <label class="tog"><input id="tTou" type="checkbox" checked><span class="sw"></span>Пик/извън пик</label>
-    <label class="tog"><input id="tNet" type="checkbox"><span class="sw"></span>Нето-измерване (1:1)</label>
-    <label class="tog"><input id="tV2h" type="checkbox" checked><span class="sw"></span>V2H</label>
-    <label class="tog"><input id="tV2g" type="checkbox" checked><span class="sw"></span>V2G</label>
+    <div class="tog"><input id="tTou" type="checkbox" checked><span class="sw"></span>Пик/извън пик</div>
+    <div class="tog"><input id="tNet" type="checkbox"><span class="sw"></span>Нето-измерване (1:1)</div>
+    <div class="tog"><input id="tV2h" type="checkbox" checked><span class="sw"></span>V2H</div>
+    <div class="tog"><input id="tV2g" type="checkbox" checked><span class="sw"></span>V2G</div>
   </div>
 
   <div class="cgroup">
@@ -329,12 +329,12 @@
       <input id="sAwayS" type="range" min="0" max="23" step="1" value="8">
       <input id="sAwayE" type="range" min="1" max="24" step="1" value="17"></label>
     <label class="ctrl"><span>Мин. заряд преди тръгване <b id="vMinSoc">30</b>%</span><input id="sMinSoc" type="range" min="10" max="70" step="5" value="30"></label>
-    <label class="tog"><input id="tEvHome" type="checkbox"><span class="sw"></span>Винаги вкъщи</label>
+    <div class="tog"><input id="tEvHome" type="checkbox"><span class="sw"></span>Винаги вкъщи</div>
   </div>
 
   <div class="cgroup">
     <div class="ctitle"><span data-k="invest">Инвестиция</span><button class="info" data-tip="capex" aria-label="i">i</button></div>
-    <label class="tog"><input id="tCapex" type="checkbox"><span class="sw"></span>Включи CAPEX</label>
+    <div class="tog"><input id="tCapex" type="checkbox"><span class="sw"></span>Включи CAPEX</div>
     <div class="numrow"><label>PV €/kWp<input id="nPvCost" type="number" min="0" step="50" value="900"></label>
       <label>Батерия €/kWh<input id="nBattCost" type="number" min="0" step="50" value="500"></label></div>
     <div class="numrow"><label>Термопомпа €<input id="nHpCost" type="number" min="0" step="500" value="12000"></label>
@@ -377,8 +377,8 @@
 <footer class="src">Данни: PVGIS (JRC/ЕС), средно 2005–2016 по час за всеки град · цени в евро · CO₂ 275 g/kWh · V2G модел по Amber × BYD (ARENA) · учебен модел, не инвестиционен съвет.</footer>
 
 <div id="tip" class="tip" role="tooltip"></div>
-<script src="data.js"></script>
-<script src="icons.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=6"></script>
+<script src="icons.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -181,6 +181,7 @@ function simulate(p){
       gridCharge=Math.min(3.7,(0.9-evSoc)*p.evKwh/EV_EFF);
       loadEl+=gridCharge; evSoc+=gridCharge*EV_EFF/p.evKwh; evChg+=gridCharge;
     }
+    let evF=gridCharge>0?-gridCharge:0;          // negative = charging (visualised)
     let surplus=pvKW+windKW-loadEl,battF=0;
     if(p.sys.batt&&p.battKwh>0){
       if(surplus>0){const room=(p.battKwh-soc)/BATT_EFF,c=Math.min(surplus,Math.max(0,room));
@@ -189,7 +190,6 @@ function simulate(p){
         soc-=d/BATT_EFF;surplus+=d;battF=d;battDis+=d;}
     }
     const floorFrac=Math.max(p.evMinSoc/100, commute/Math.max(1,p.evKwh));
-    let evF=0;
     if(p.sys.ev&&home){
       if(surplus>0){const room=(1-evSoc)*p.evKwh/EV_EFF,c=Math.min(surplus,Math.max(0,room));
         evSoc+=c*EV_EFF/p.evKwh;surplus-=c;evF=-c;evChg+=c;}
@@ -199,6 +199,7 @@ function simulate(p){
       }
     }
     const basePrice=p.tou?(inPeak(p,hod)?p.peak:p.off):p.flat;
+    const v2hFlow=evF>0?evF:0;               // real V2H flow (before V2G reuses evF)
     // V2G export
     let v2gE=0;
     if(p.sys.ev&&p.v2g&&home&&inPeak(p,hod)){
@@ -206,11 +207,11 @@ function simulate(p){
       const above=Math.max(0,(evSoc-floorFrac))*p.evKwh;
       const room=Math.min(above,shareCap);
       v2gE=Math.min(room,3.7);
-      if(v2gE>0){evSoc-=v2gE/(p.evKwh*EV_EFF);v2gEnergy+=v2gE;v2gRevenue+=v2gE*basePrice;}
+      if(v2gE>0){evSoc-=v2gE/(p.evKwh*EV_EFF);v2gEnergy+=v2gE;v2gRevenue+=v2gE*basePrice;evF=Math.max(evF,v2gE);}
     }
     let gI=0,gE=0; if(surplus>0)gE=surplus; else gI=-surplus;
     const credit=p.netMeter?basePrice:p.exp;
-    const wear=(battF>0?battF:0)*p.wear + (evF>0?evF:0)*p.wear*1.3 + v2gE*p.wear*1.3;
+    const wear=(battF>0?battF:0)*p.wear + v2hFlow*p.wear*1.3 + v2gE*p.wear*1.3;
     wearCost+=wear;
     bill+=gI*basePrice-gE*credit-v2gE*basePrice+wear;
     co2+=(gI-gE-v2gE)*CO2_G_PER_KWH/1000;
@@ -218,7 +219,7 @@ function simulate(p){
     if(inPeak(p,hod))peakImp+=gI;
     if(mo===11||mo===0||mo===1)winterImp+=gI;
     if(gridCharge>0)evCost+=gridCharge*basePrice;
-    if(evF>0)v2hSave+=evF*basePrice;
+    if(v2hFlow>0)v2hSave+=v2hFlow*basePrice;
 
     pv[i]=pvKW;wind[i]=windKW;load[i]=loadEl;hpEl[i]=elHeat;heatTh[i]=heat;
     socArr[i]=soc;evArr[i]=evSoc;gridArr[i]=gI-gE;battFlow[i]=battF;evFlow[i]=evF;
@@ -366,7 +367,13 @@ function renderScene(i0){
   $('#battTxt').textContent=bOn?bp.toFixed(0)+'%':'—';
   const eOn=sys.ev, home=state.evHome||!((state.awayStart<=state.awayEnd)?(ld.h>=state.awayStart&&ld.h<state.awayEnd):(ld.h>=state.awayStart||ld.h<state.awayEnd));
   $('#evGroup').style.opacity=eOn?(home?1:0.4):0.15;
-  $('#evTxt').textContent=eOn?'EV '+cur.ev.toFixed(0)+'%':'EV —';
+  const evFlow=Y.evFlow[i0]||0, evPct=cur.ev.toFixed(0)+'%';
+  let evState='';
+  if(eOn){ if(!home) evState=' · навън';
+    else if(cur.v2g>0.05) evState=' · → мрежа';
+    else if(evFlow>0.05) evState=' · → дом';
+    else if(evFlow<-0.05) evState=' · ← заряд'; }
+  $('#evTxt').textContent=eOn?('EV '+evPct+evState):'EV —';
   $('#evCable').setAttribute('opacity',(eOn&&home&&state.v2h)?0.9:0);
   const gt=$('#gridTxt');
   if(cur.imp<0.05&&cur.exp<0.05){gt.textContent='—';gt.setAttribute('fill','#8b93a0');}
@@ -399,16 +406,22 @@ function rateFor(id){
     case 'pWind':return state.sys.wind?clamp((cur.wind||0)*12,0,20):0;
     case 'pBatt':return state.sys.batt?Math.abs(Y.battFlow[i]||0):0;
     case 'pEv':return state.sys.ev?Math.abs(Y.evFlow[i]||0):0;
-    case 'pGrid':return Math.abs((cur.imp||0)-(cur.exp||0));
+    case 'pGrid':return Math.abs((cur.imp||0)-(cur.exp||0)-(cur.v2g||0));
   }return 0;
 }
 function stepParticles(dt){
+  const i=curIdx;
+  const netGrid=(cur.imp||0)-(cur.exp||0)-(cur.v2g||0);   // >0 import, <0 export
   for(const f of flows){
     const rate=Math.abs(rateFor(f.id)),show=rate>0.02;
     const speed=(f.id==='pWind'?0.30:0.12)+Math.min(rate,10)*0.24;
-    const col=f.id==='pGrid'?((cur.imp||0)>(cur.exp||0)?'#e5484d':'#3ddc84'):f.color;
+    let col=f.color,dir=1;
+    if(f.id==='pGrid'){col=netGrid>0?'#e5484d':'#3ddc84';dir=netGrid>0?-1:1;}     // import: pylon->house
+    else if(f.id==='pEv'){const ev=(Y.evFlow[i]||0);dir=ev>0?-1:1;                 // discharge: car->house
+      col=ev>0?'#ffd166':'#4dabf7';}                                               // gold when the car gives back
+    else if(f.id==='pBatt'){dir=(Y.battFlow[i]||0)>0?-1:1;}
     for(const p of f.arr){
-      if(show){p.phase=(p.phase+speed*dt)%1;const pt=f.path.getPointAtLength(p.phase*f.len);
+      if(show){p.phase=(p.phase+dir*speed*dt+1)%1;const pt=f.path.getPointAtLength(p.phase*f.len);
         p.el.setAttribute('cx',pt.x);p.el.setAttribute('cy',pt.y);p.el.setAttribute('fill',col);
         p.el.style.opacity=clamp(f.floor+rate*0.09,f.floor,1);}
       else p.el.style.opacity=0;
@@ -586,10 +599,10 @@ function bindUI(){
   chk('#tStress','stress');chk('#tEvHome','evHome');
   chk('#tCapex','capex',()=>{});
   ['#sysPv','#sysWind','#sysHp','#sysBatt','#sysEv'].forEach(id=>{
-    const k={sysPv:'pv',sysWind:'wind',sysHp:'hp',sysBatt:'batt',sysEv:'ev'}[id];
+    const k={sysPv:'pv',sysWind:'wind',sysHp:'hp',sysBatt:'batt',sysEv:'ev'}[id.slice(1)];
     $(id).addEventListener('change',()=>{state.sys[k]=$(id).checked;syncUI();refreshAll();});});
   ['#appBoiler','#appAc','#appCook'].forEach(id=>{
-    const k={appBoiler:'boiler',appAc:'ac',appCook:'cook'}[id];
+    const k={appBoiler:'boiler',appAc:'ac',appCook:'cook'}[id.slice(1)];
     $(id).addEventListener('change',()=>{state.app[k]=$(id).checked;syncUI();refreshAll();});});
   $('#srcGround').addEventListener('change',()=>{state.source='ground';refreshAll();});
   $('#srcAir').addEventListener('change',()=>{state.source='air';refreshAll();});
@@ -662,6 +675,10 @@ function boot(){
   if(window.ICONS_HTML){const d=document.createElement('div');d.innerHTML=window.ICONS_HTML;document.body.insertBefore(d.firstChild,document.body.firstChild);}
   loadURL();
   APPW=buildApplianceWeights(CITY[state.city]);
+  $$('.systog input,.tog input').forEach(inp=>{
+    const t=(inp.closest('.systog,.tog')||{}).textContent||'';
+    if(t.trim())inp.setAttribute('aria-label',t.trim());
+  });
   seedI18n();syncUI();initFlows();
   recompute();renderMetrics();renderSeasonChart();renderDayChart();updateLive();renderMissions();renderCompare();
   bindUI();

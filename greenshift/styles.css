@@ -51,7 +51,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   color:var(--txt);cursor:pointer;display:flex;align-items:center;gap:6px;flex:1;min-height:38px}
 .seg input{accent-color:var(--brand)}
 .tog{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--txt);cursor:pointer;flex:1;min-height:38px}
-.tog input{display:none}
+.tog{position:relative}
+.tog input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:2}
+.tog .sw,.tog span{pointer-events:none}
+.tog:focus-within{outline:2px solid var(--brand);outline-offset:2px}
 .tog .sw{width:40px;height:23px;border-radius:20px;background:#243040;position:relative;transition:.2s;flex:0 0 auto}
 .tog .sw::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#8090a0;transition:.2s}
 .tog input:checked + .sw{background:var(--brand-dim)}
@@ -90,7 +93,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 .systog span{flex:1}
 .systog.on{border-color:#1f5138;background:#0f1c16;color:var(--txt)}
 .systog.on .ic{color:var(--brand)}
-.systog input{display:none}
+.systog input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:2}
+.systog .sw,.systog .ic,.systog span{pointer-events:none}
+.systog:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+.sysgrid>.systog:last-child:nth-child(odd){grid-column:1/-1}
 .systog .sw{width:34px;height:20px;border-radius:20px;background:#243040;position:relative;flex:0 0 auto;transition:.15s}
 .systog .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8090a0;transition:.15s}
 .systog.on .sw{background:var(--brand-dim)}
