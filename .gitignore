@@ -1,3 +1,5 @@
 pvgis_raw.json
 shot-*.png
 *.log
+node_modules/
+tests/diag*.mjs

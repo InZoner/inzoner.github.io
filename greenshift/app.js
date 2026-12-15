@@ -139,7 +139,7 @@ function simulate(p){
     heatTh=new Float64Array(N),socArr=new Float64Array(N),evArr=new Float64Array(N),gridArr=new Float64Array(N),
     battFlow=new Float64Array(N),evFlow=new Float64Array(N),impArr=new Float64Array(N),expArr=new Float64Array(N),v2gArr=new Float64Array(N);
   let soc=p.sys.batt?p.battKwh*0.5:0, evSoc=0.8;
-  let pvGen=0,windGen=0,loadTot=0,imp=0,exp=0,bill=0,co2=0,unmet=0,unmetHrs=0;
+  let pvGen=0,windGen=0,loadTot=0,loadFixed=0,imp=0,exp=0,bill=0,co2=0,unmet=0,unmetHrs=0;
   let evDis=0,evChg=0,evCost=0,v2hSave=0,v2gEnergy=0,v2gRevenue=0,battDis=0,wearCost=0;
   let peakImp=0, winterImp=0;
   const monthlyPv=new Array(12).fill(0),monthlyWind=new Array(12).fill(0),monthlyHeat=new Array(12).fill(0);
@@ -207,15 +207,16 @@ function simulate(p){
       const above=Math.max(0,(evSoc-floorFrac))*p.evKwh;
       const room=Math.min(above,shareCap);
       v2gE=Math.min(room,3.7);
-      if(v2gE>0){evSoc-=v2gE/(p.evKwh*EV_EFF);v2gEnergy+=v2gE;v2gRevenue+=v2gE*basePrice;evF=Math.max(evF,v2gE);}
+      if(v2gE>0){evSoc-=v2gE/(p.evKwh*EV_EFF);v2gEnergy+=v2gE;v2gRevenue+=v2gE*basePrice;}
     }
+    if(v2hFlow+v2gE>0) evF=v2hFlow+v2gE;      // series = total energy leaving the pack
     let gI=0,gE=0; if(surplus>0)gE=surplus; else gI=-surplus;
     const credit=p.netMeter?basePrice:p.exp;
     const wear=(battF>0?battF:0)*p.wear + v2hFlow*p.wear*1.3 + v2gE*p.wear*1.3;
     wearCost+=wear;
     bill+=gI*basePrice-gE*credit-v2gE*basePrice+wear;
     co2+=(gI-gE-v2gE)*CO2_G_PER_KWH/1000;
-    imp+=gI;exp+=gE;pvGen+=pvKW;windGen+=windKW;loadTot+=loadEl;
+    imp+=gI;exp+=gE;pvGen+=pvKW;windGen+=windKW;loadTot+=loadEl;loadFixed+=baseEl+elHeat;
     if(inPeak(p,hod))peakImp+=gI;
     if(mo===11||mo===0||mo===1)winterImp+=gI;
     if(gridCharge>0)evCost+=gridCharge*basePrice;
@@ -227,7 +228,7 @@ function simulate(p){
     monthlyPv[mo]+=pvKW;monthlyWind[mo]+=windKW;monthlyHeat[mo]+=heat;
   }
   return {pv,wind,load,hpEl,heatTh,socArr,evArr,gridArr,battFlow,evFlow,impArr,expArr,v2gArr,
-    pvGen,windGen,loadTot,imp,exp,bill,co2,unmet,unmetHrs,evDis,evChg,evCost,v2hSave,v2gEnergy,v2gRevenue,
+    pvGen,windGen,loadTot,loadFixed,imp,exp,bill,co2,unmet,unmetHrs,evDis,evChg,evCost,v2hSave,v2gEnergy,v2gRevenue,
     battDis,wearCost,peakImp,winterImp,
     selfsuf:loadTot>0?100*(loadTot-imp)/loadTot:100,
     selfcon:(pvGen+windGen)>0?100*((pvGen+windGen)-exp)/(pvGen+windGen):0,
@@ -653,7 +654,7 @@ function loop(t){
     if(acc>=1){const step=Math.floor(acc);acc-=step;state.hour=(state.hour+step)%N;
       $('#scrub').value=Math.round(state.hour);refreshDay();}}
   curIdx=clamp(Math.round(state.hour),0,N-1);
-  stepParticles(dt);animateWind(dt);
+  stepParticles(dt);animateWind(dt);window.__frames++;
   requestAnimationFrame(loop);
 }
 
@@ -684,5 +685,14 @@ function boot(){
   bindUI();
   requestAnimationFrame(loop);
 }
+/* ---------- test hooks (read-only helpers for the headless suite) ---------- */
 document.addEventListener('DOMContentLoaded',boot);
+window.__frames=0;
+try{
+  window.GS={simulate,state,CITY,tick:(n=4,dt=0.25)=>{for(let k=0;k<n;k++)stepParticles(dt);},
+    cities:Object.entries(CITY).map(([id,v])=>({id,name:v.name})),
+    localHour:i=>localDate(i).h, inPeak, ORIENT, INS_LABEL,
+    constants:{BATT_EFF,INV_EFF,INV_RATIO,EV_EFF,HP_MAX_THERMAL,RES_MAX_THERMAL,CO2_G_PER_KWH,EV_KWH_PER_KM}};
+}catch(e){ console.warn('GS hook failed', e); }
+
 })();

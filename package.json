@@ -1,0 +1,13 @@
+{
+  "name": "greenshift-tests",
+  "private": true,
+  "type": "module",
+  "description": "Headless contract tests for the GreenShift simulation (numbers + animation state)",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "test:headed": "HEADED=1 node tests/run.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0"
+  }
+}
