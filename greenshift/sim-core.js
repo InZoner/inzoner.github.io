@@ -48,7 +48,7 @@
 
     /* thermal floors: heat-led CHP + minimum stable generation */
     const gasFloor = Math.min((in_.thermal.gasMax || 0),
-      Math.max((in_.thermal.gasMax || 0) * (in_.thermal.gasMinFrac || 0), in_.thermal.heatDemand / (in_.thermal.heatRatio || 0.55)));
+      Math.max((in_.thermal.gasMax || 0) * (in_.thermal.gasMinFrac || 0), in_.thermal.heatDemand * (in_.thermal.heatRatio || 0.55)));
     let gas = gasFloor;
     if (prev.gas > 0 && gasFloor < prev.gas && prev.gas - gasFloor > ramps.gas) gas = prev.gas - ramps.gas;
     let coal = Math.min((in_.thermal.coalMax || 0), (in_.thermal.coalMax || 0) * (in_.thermal.coalMinFrac || 0));
