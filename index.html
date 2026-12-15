@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ivan Todorov · InZoner</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#121820;--line:#1f2a36;--txt:#e8eef4;--muted:#93a1b0;--brand:#2fd27e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:920px;margin:0 auto;padding:56px 22px 80px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--brand);box-shadow:0 0 14px var(--brand)}
+  h1{font-family:Georgia,ui-serif,serif;font-size:34px;margin:0;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:15px;margin:6px 0 40px;max-width:56ch}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;text-decoration:none;color:inherit;transition:.15s}
+  a.card:hover{border-color:var(--brand);transform:translateY(-2px)}
+  a.card:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+  .card h2{font-size:18px;margin:0 0 6px;font-family:Georgia,ui-serif,serif}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  .tag{display:inline-block;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--brand);
+    border:1px solid #1f5138;border-radius:20px;padding:3px 9px;margin-bottom:12px}
+  .soon{opacity:.62}
+  .soon .tag{color:var(--muted);border-color:var(--line)}
+  footer{color:#8592a2;font-size:13px;margin-top:48px;border-top:1px solid var(--line);padding-top:18px}
+  footer a{color:var(--brand);text-decoration:none}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="dot"></span><h1>Ivan Todorov</h1></header>
+  <p class="sub">Интерактивни инструменти, които строя — за класната стая, за енергийната грамотност и за любопитството.</p>
+
+  <div class="grid">
+    <a class="card" href="greenshift/">
+      <span class="tag">Симулация</span>
+      <h2>GreenShift — Ниво 1: Дом</h2>
+      <p>Термопомпа земя-вода, PV, домашна батерия и колата като батерия (V2H). Реални метео данни за Ловеч. Виж как зимата и лятото не съвпадат.</p>
+    </a>
+
+    <a class="card" href="https://inzoner.github.io/shumen/">
+      <span class="tag">Класна стая</span>
+      <h2>Шумомер и нива на гласа</h2>
+      <p>Проекторен инструмент за час: шумомер в реално време и дъска с нива 0–4. Офлайн, без запис, без акаунт.</p>
+    </a>
+
+    <div class="card soon">
+      <span class="tag">В процес</span>
+      <h2>GreenShift — Ниво 2: Малък град</h2>
+      <p>Слънце, вятър, ВЕЦ, батериен парк, честота и инерция. Сценарий „тъмна тишина“.</p>
+    </div>
+
+    <div class="card soon">
+      <span class="tag">В процес</span>
+      <h2>GreenShift — Ниво 3: Държава</h2>
+      <p>АЕЦ „Козлодуй“, ТЕЦ „Марица-изток“, ПАВЕЦ „Чаира“. Колко бързо може да излезе въглищната енергетика?</p>
+    </div>
+  </div>
+
+  <footer>
+    Данни: PVGIS (JRC/ЕС) · Ember · реални български стойности. Инструментите работят офлайн, без акаунт и без събиране на данни.
+  </footer>
+</div>
+</body>
+</html>
