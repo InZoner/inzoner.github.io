@@ -26,7 +26,7 @@ b{font-variant-numeric:tabular-nums}
 .sceneglow{position:absolute;inset:0;pointer-events:none;transition:box-shadow .6s;border-radius:var(--radius)}
 
 .panel{display:flex;flex-direction:column;gap:12px}
-.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .m{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}
 .m.big{grid-column:span 1}
 .mlabel{color:var(--muted);font-size:12px;letter-spacing:.2px}
@@ -85,12 +85,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 /* ---------- v2: systems, appliances, deltas ---------- */
 .ctitle{font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:#6f7d8c;margin:14px 0 -2px;font-weight:600}
 .ctitle:first-child{margin-top:0}
-.sysgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.systog{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+.sysgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.systog{display:flex;align-items:center;gap:8px;min-width:0;background:var(--panel2);border:1px solid var(--line);
   border-radius:10px;padding:8px 10px;font-size:13px;color:var(--muted);cursor:pointer;min-height:44px;
   transition:.15s;position:relative}
 .systog .ic{width:22px;height:22px;flex:0 0 auto;color:#8395a7}
-.systog span{flex:1}
+.systog span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .systog.on{border-color:#1f5138;background:#0f1c16;color:var(--txt)}
 .systog.on .ic{color:var(--brand)}
 .systog input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:2}
@@ -110,11 +110,13 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 .live span{white-space:nowrap}
 
 .controlsbar{max-width:1400px;margin:14px auto 0;padding:0 16px;width:100%;
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px;align-items:start}
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;align-items:start}
 .cgroup{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;
-  display:flex;flex-direction:column;gap:10px}
+  display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden}
 .cgroup .ctitle{margin:0}
-.sysgrid.one{grid-template-columns:1fr}
+.sysgrid.one{grid-template-columns:minmax(0,1fr)}
+/* the Systems panel holds 5 tiles — give them full-width rows so labels never truncate */
+.cgroup:first-child .sysgrid{grid-template-columns:minmax(0,1fr)}
 @media(max-width:1100px){.controlsbar{grid-template-columns:1fr 1fr}}
 /* ---------- v3: tooltips, info, projector mode ---------- */
 .mlabel{display:flex;align-items:center;gap:4px}
@@ -163,9 +165,9 @@ body.present .exitpresent{display:block}
 .metrics.capex .mval{color:#8fd6e8}
 .sel{width:100%;background:#0e141b;color:var(--txt);border:1px solid var(--line);border-radius:8px;
   padding:8px;font-size:13px;min-height:38px}
-.numrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.numrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .numrow label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted)}
-.numrow input{background:#0e141b;color:var(--txt);border:1px solid var(--line);border-radius:7px;
+.numrow input{min-width:0;background:#0e141b;color:var(--txt);border:1px solid var(--line);border-radius:7px;
   padding:6px 8px;font-size:13px;width:100%;font-variant-numeric:tabular-nums}
 .cmp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);
   border-radius:11px;padding:9px 12px}

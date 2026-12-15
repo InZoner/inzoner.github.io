@@ -272,6 +272,10 @@ const particles = () => page.evaluate(() => {
   }));
   ok('CAPEX row visible with a payback figure', !capex.hidden && /\d/.test(capex.pay), JSON.stringify(capex));
   await setToggle('tCapex', false);
+  const peakBill = (await snap()).bill;
+  await setNum('nPeak', 0.30); const peakHigh = (await snap()).bill;
+  ok('peak price input changes the result', peakHigh !== peakBill, `${peakBill.toFixed(0)} → ${peakHigh.toFixed(0)} €`);
+  await setNum('nPeak', 0.15);
   const b2 = (await snap()).bill;
   await setToggle('tStress', true); const bs = (await snap()).bill;
   ok('cold-winter stress raises the bill', bs > b2 + 20, `${b2.toFixed(0)} → ${bs.toFixed(0)} €`);
@@ -301,6 +305,38 @@ const particles = () => page.evaluate(() => {
   let p4 = await particles();
   ok('wind off → no teal wind particles', (p4['#8ffaea'] || 0) === 0, JSON.stringify(p4));
   await setToggle('sysWind', true);
+
+  /* ---- layout integrity (guards the 'tiles overlap' + 'broken markup' bugs) ---- */
+  section('Layout integrity & discoverability');
+  const layout = await page.evaluate(() => {
+    const res = { overflow: [], truncated: [], missingTip: [], badInputs: [] };
+    document.querySelectorAll('.cgroup').forEach(c => {
+      const cr = c.getBoundingClientRect();
+      c.querySelectorAll('.systog,.ctrl,.numrow,.tog,.pbtn,.seg').forEach(e => {
+        const r = e.getBoundingClientRect();
+        if (r.right > cr.right + 1 || r.left < cr.left - 1) res.overflow.push(e.textContent.trim().slice(0, 18));
+      });
+      c.querySelectorAll('.systog span').forEach(sp => {
+        if (sp.scrollWidth > sp.clientWidth + 1) res.truncated.push(sp.textContent.trim());
+      });
+      c.querySelectorAll('label.ctrl, label.tog, div.tog, .numrow label').forEach(l => {
+        if (!l.querySelector('.info') && !l.dataset.tip) res.missingTip.push((l.textContent || '').trim().slice(0, 22));
+      });
+      c.querySelectorAll('input[type=number]').forEach(i => { if (!i.id) res.badInputs.push(i.outerHTML.slice(0, 30)); });
+    });
+    // every declared number input must still be a well-formed input element
+    ['nPeak','nOff','nFlat','nExport','nPvCost','nBattCost','nHpCost','nV2gCost','nWindCost','nWear']
+      .forEach(id => { const e = document.getElementById(id);
+        if (!e || e.tagName !== 'INPUT' || e.type !== 'number') res.badInputs.push(id); });
+    return res;
+  });
+  ok('no control overflows its panel', layout.overflow.length === 0, layout.overflow.join(','));
+  ok('no toggle label is truncated', layout.truncated.length === 0, layout.truncated.join(','));
+  ok('every control has a tooltip', layout.missingTip.length === 0, layout.missingTip.join(','));
+  ok('number inputs are intact (no broken markup)', layout.badInputs.length === 0, layout.badInputs.join(','));
+
+  const tips = await page.evaluate(() => document.querySelectorAll('.info,[data-tip]').length);
+  ok('tooltips are present across the UI (≥40)', tips >= 40, String(tips));
 
   /* ---- UX: missions, pin, share, projector, lang ---- */
   section('Missions / compare / share / projector / language');

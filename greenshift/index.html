@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GreenShift · Ниво 1 — Дом</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <header class="topbar">
@@ -270,83 +270,83 @@
 
   <div class="cgroup">
     <div class="ctitle"><span data-k="sizing">Размери</span><button class="info" data-tip="sizing" aria-label="i">i</button></div>
-    <label class="ctrl"><span>PV <b id="vPv">6</b> kWp</span><input id="sPv" type="range" min="0" max="12" step="0.5" value="6"></label>
+    <label class="ctrl"><span>PV <b id="vPv">6</b> kWp<button class="info" data-tip="pvSize" aria-label="i">i</button></span><input id="sPv" type="range" min="0" max="12" step="0.5" value="6"></label>
     <label class="ctrl"><span>Микро-вятър <b id="vWind">1.0</b> kW <button class="info" data-tip="wind" aria-label="i">i</button></span><input id="sWind" type="range" min="0" max="2" step="0.1" value="1"></label>
-    <label class="ctrl"><span>Батерия <b id="vBatt">10</b> kWh</span><input id="sBatt" type="range" min="0" max="25" step="1" value="10"></label>
-    <label class="ctrl"><span>Кола <b id="vEv">60</b> kWh</span><input id="sEv" type="range" min="40" max="100" step="5" value="60"></label>
+    <label class="ctrl"><span>Батерия <b id="vBatt">10</b> kWh<button class="info" data-tip="battSize" aria-label="i">i</button></span><input id="sBatt" type="range" min="0" max="25" step="1" value="10"></label>
+    <label class="ctrl"><span>Кола <b id="vEv">60</b> kWh<button class="info" data-tip="carSize" aria-label="i">i</button></span><input id="sEv" type="range" min="40" max="100" step="5" value="60"></label>
     <label class="ctrl"><span>Дял за V2G <b id="vV2g">50</b>% <button class="info" data-tip="v2g" aria-label="i">i</button></span><input id="sV2g" type="range" min="0" max="80" step="5" value="50"></label>
   </div>
 
   <div class="cgroup">
     <div class="ctitle"><span data-k="place">Място и покрив</span><button class="info" data-tip="place" aria-label="i">i</button></div>
-    <label class="ctrl"><span>Град</span>
+    <label class="ctrl"><span>Град<button class="info" data-tip="city" aria-label="i">i</button></span>
       <select id="selCity" class="sel">
         <option value="lovech">Ловеч</option><option value="sofia">София</option>
         <option value="plovdiv">Пловдив</option><option value="varna">Варна</option>
         <option value="burgas">Бургас</option><option value="ruse">Русе</option>
       </select></label>
-    <label class="ctrl"><span>Ориентация</span>
+    <label class="ctrl"><span>Ориентация<button class="info" data-tip="tilt" aria-label="i">i</button></span>
       <select id="selTilt" class="sel">
         <option value="south">Юг · 35°</option><option value="ew">Изток-Запад</option><option value="flat">Плосък</option>
       </select></label>
-    <label class="ctrl"><span>Терен за вятър</span>
+    <label class="ctrl"><span>Терен за вятър<button class="info" data-tip="terrain" aria-label="i">i</button></span>
       <select id="selTerrain" class="sel">
         <option value="urban">Покрив в града (слаб)</option><option value="open">Открито поле</option>
       </select></label>
-    <div class="tog"><input id="tStress" type="checkbox"><span class="sw"></span>Студена зима (−6°C)</div>
+    <div class="tog" data-tip="stress"><input id="tStress" type="checkbox"><span class="sw"></span>Студена зима (−6°C)</div>
   </div>
 
   <div class="cgroup">
     <div class="ctitle"><span data-k="settings">Настройки</span><button class="info" data-tip="settings" aria-label="i">i</button></div>
-    <label class="ctrl"><span>Изолация <b id="vIns">средна</b></span><input id="sIns" type="range" min="0" max="3" step="1" value="2"></label>
-    <label class="ctrl"><span>Температура <b id="vTset">21</b>°C</span><input id="sTset" type="range" min="18" max="23" step="1" value="21"></label>
-    <label class="ctrl"><span>Отоплителни тела</span>
+    <label class="ctrl"><span>Изолация <b id="vIns">средна</b><button class="info" data-tip="ins" aria-label="i">i</button></span><input id="sIns" type="range" min="0" max="3" step="1" value="2"></label>
+    <label class="ctrl"><span>Температура <b id="vTset">21</b>°C<button class="info" data-tip="tset" aria-label="i">i</button></span><input id="sTset" type="range" min="18" max="23" step="1" value="21"></label>
+    <label class="ctrl"><span>Отоплителни тела<button class="info" data-tip="emitter" aria-label="i">i</button></span>
       <select id="selEmitter" class="sel"><option value="floor">Подово (35°C)</option><option value="radiator">Радиатори (52°C)</option></select></label>
     <div class="ctrl row2">
       <label class="seg"><input id="srcGround" type="radio" name="src" checked>Земя</label>
       <label class="seg"><input id="srcAir" type="radio" name="src">Въздух</label>
     </div>
-    <label class="ctrl"><span>Пик от <b id="vPeakS">18</b>ч до <b id="vPeakE">22</b>ч</span>
+    <label class="ctrl"><span>Пик от <b id="vPeakS">18</b>ч до <b id="vPeakE">22</b>ч<button class="info" data-tip="peak" aria-label="i">i</button></span>
       <input id="sPeakS" type="range" min="0" max="23" step="1" value="18">
       <input id="sPeakE" type="range" min="1" max="24" step="1" value="22"></label>
   </div>
 
   <div class="cgroup">
     <div class="ctitle"><span data-k="prices">Цени и тарифа</span><button class="info" data-tip="prices" aria-label="i">i</button></div>
-    <div class="numrow"><label>Пик €/kWh<input id="nPeak" type="number" min="0" max="1" step="0.01" value="0.15"></label>
-      <label>Извън пик<input id="nOff" type="number" min="0" max="1" step="0.01" value="0.07"></label></div>
-    <div class="numrow"><label>Равна<input id="nFlat" type="number" min="0" max="1" step="0.01" value="0.12"></label>
-      <label>Изкупуване<input id="nExport" type="number" min="0" max="1" step="0.01" value="0.05"></label></div>
-    <div class="tog"><input id="tTou" type="checkbox" checked><span class="sw"></span>Пик/извън пик</div>
-    <div class="tog"><input id="tNet" type="checkbox"><span class="sw"></span>Нето-измерване (1:1)</div>
-    <div class="tog"><input id="tV2h" type="checkbox" checked><span class="sw"></span>V2H</div>
-    <div class="tog"><input id="tV2g" type="checkbox" checked><span class="sw"></span>V2G</div>
+    <div class="numrow"><label>Пик €/kWh<button class="info" data-tip="pricePeak" aria-label="i">i</button><input id="nPeak" type="number" min="0" max="1" step="0.01" value="0.15"></label>
+      <label>Извън пик<button class="info" data-tip="priceOff" aria-label="i">i</button><input id="nOff" type="number" min="0" max="1" step="0.01" value="0.07"></label></div>
+    <div class="numrow"><label>Равна<button class="info" data-tip="priceFlat" aria-label="i">i</button><input id="nFlat" type="number" min="0" max="1" step="0.01" value="0.12"></label>
+      <label>Изкупуване<button class="info" data-tip="priceExport" aria-label="i">i</button><input id="nExport" type="number" min="0" max="1" step="0.01" value="0.05"></label></div>
+    <div class="tog" data-tip="peak"><input id="tTou" type="checkbox" checked><span class="sw"></span>Пик/извън пик</div>
+    <div class="tog" data-tip="netmeter"><input id="tNet" type="checkbox"><span class="sw"></span>Нето-измерване (1:1)</div>
+    <div class="tog" data-tip="v2h"><input id="tV2h" type="checkbox" checked><span class="sw"></span>V2H</div>
+    <div class="tog" data-tip="v2g"><input id="tV2g" type="checkbox" checked><span class="sw"></span>V2G</div>
   </div>
 
   <div class="cgroup">
     <div class="ctitle"><span data-k="evsched">Кола — график</span><button class="info" data-tip="evsched" aria-label="i">i</button></div>
-    <label class="ctrl"><span>Пробег <b id="vKm">25</b> km/ден</span><input id="sKm" type="range" min="0" max="80" step="5" value="25"></label>
-    <label class="ctrl"><span>Няма я от <b id="vAwayS">8</b>ч до <b id="vAwayE">17</b>ч</span>
+    <label class="ctrl"><span>Пробег <b id="vKm">25</b> km/ден<button class="info" data-tip="km" aria-label="i">i</button></span><input id="sKm" type="range" min="0" max="80" step="5" value="25"></label>
+    <label class="ctrl"><span>Няма я от <b id="vAwayS">8</b>ч до <b id="vAwayE">17</b>ч<button class="info" data-tip="away" aria-label="i">i</button></span>
       <input id="sAwayS" type="range" min="0" max="23" step="1" value="8">
       <input id="sAwayE" type="range" min="1" max="24" step="1" value="17"></label>
-    <label class="ctrl"><span>Мин. заряд преди тръгване <b id="vMinSoc">30</b>%</span><input id="sMinSoc" type="range" min="10" max="70" step="5" value="30"></label>
-    <div class="tog"><input id="tEvHome" type="checkbox"><span class="sw"></span>Винаги вкъщи</div>
+    <label class="ctrl"><span>Мин. заряд преди тръгване <b id="vMinSoc">30</b>%<button class="info" data-tip="minSoc" aria-label="i">i</button></span><input id="sMinSoc" type="range" min="10" max="70" step="5" value="30"></label>
+    <div class="tog" data-tip="away"><input id="tEvHome" type="checkbox"><span class="sw"></span>Винаги вкъщи</div>
   </div>
 
   <div class="cgroup">
     <div class="ctitle"><span data-k="invest">Инвестиция</span><button class="info" data-tip="capex" aria-label="i">i</button></div>
-    <div class="tog"><input id="tCapex" type="checkbox"><span class="sw"></span>Включи CAPEX</div>
-    <div class="numrow"><label>PV €/kWp<input id="nPvCost" type="number" min="0" step="50" value="900"></label>
-      <label>Батерия €/kWh<input id="nBattCost" type="number" min="0" step="50" value="500"></label></div>
-    <div class="numrow"><label>Термопомпа €<input id="nHpCost" type="number" min="0" step="500" value="12000"></label>
-      <label>V2G зарядно €<input id="nV2gCost" type="number" min="0" step="100" value="1500"></label></div>
-    <div class="numrow"><label>Вятър €/kW<input id="nWindCost" type="number" min="0" step="100" value="1200"></label>
-      <label>Износ бат. €/kWh<input id="nWear" type="number" min="0" max="0.2" step="0.01" value="0.03"></label></div>
+    <div class="tog" data-tip="capexToggle"><input id="tCapex" type="checkbox"><span class="sw"></span>Включи CAPEX</div>
+    <div class="numrow"><label>PV €/kWp<button class="info" data-tip="unitPv" aria-label="i">i</button><input id="nPvCost" type="number" min="0" step="50" value="900"></label>
+      <label>Батерия €/kWh<button class="info" data-tip="unitBatt" aria-label="i">i</button><input id="nBattCost" type="number" min="0" step="50" value="500"></label></div>
+    <div class="numrow"><label>Термопомпа €<button class="info" data-tip="unitHp" aria-label="i">i</button><input id="nHpCost" type="number" min="0" step="500" value="12000"></label>
+      <label>V2G зарядно €<button class="info" data-tip="unitV2g" aria-label="i">i</button><input id="nV2gCost" type="number" min="0" step="100" value="1500"></label></div>
+    <div class="numrow"><label>Вятър €/kW<button class="info" data-tip="unitWind" aria-label="i">i</button><input id="nWindCost" type="number" min="0" step="100" value="1200"></label>
+      <label>Износ бат. €/kWh<button class="info" data-tip="wear" aria-label="i">i</button><input id="nWear" type="number" min="0" max="0.2" step="0.01" value="0.03"></label></div>
   </div>
 </section>
 
 <section class="missions" id="missions" aria-label="Мисии">
-  <div class="mhead"><span data-k="missions">Мисии</span><span class="mhint">Изпълни условията с настройките — проверява се автоматично.</span></div>
+  <div class="mhead"><span data-k="missions">Мисии</span><button class="info" data-tip="missions" aria-label="i">i</button><span class="mhint">Изпълни условията с настройките — проверява се автоматично.</span></div>
   <div class="mcards" id="mcards"></div>
 </section>
 
@@ -378,8 +378,8 @@
 <footer class="src">Данни: PVGIS (JRC/ЕС), средно 2005–2016 по час за всеки град · цени в евро · CO₂ 275 g/kWh · V2G модел по Amber × BYD (ARENA) · учебен модел, не инвестиционен съвет.</footer>
 
 <div id="tip" class="tip" role="tooltip"></div>
-<script src="data.js?v=8"></script>
-<script src="icons.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="icons.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

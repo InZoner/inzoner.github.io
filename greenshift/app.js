@@ -498,7 +498,48 @@ function renderCompare(){
 }
 
 /* ---------- tooltips ---------- */
+const BG_TIPS_EXTRA={pvSize:'Колко kWp панели. 1 kWp ≈ 5 m² покрив; 6 kWp ≈ 30 m². Повече мощност = повече ток, но и повече инвестиция.',
+ battSize:'Капацитет на домашната батерия. 10 kWh покрива вечерта на малък дом; 20+ kWh — по-голяма автономност.',
+ carSize:'Полезен капацитет на колата. По-голяма батерия = повече ток за V2H/V2G.',
+ city:'Метео данни от PVGIS (2005–2016, средно по час) за избрания град. Разликите са реални: Пловдив дава най-много.',
+ tilt:'Ориентация на покрива. Юг е максимумът; изток-запад дава ~20% по-малко годишно, но по-равномерно през деня.',
+ terrain:'Терен за вятъра. На покрив в града турбуленцията отнема ~30%; в открито поле е пълният ресурс.',
+ ins:'Изолация на дома. По-добра изолация = по-малко топлинни загуби = по-малка сметка.',
+ tset:'Вътрешна температура. Всяко +1°C увеличава разхода за отопление с около 6%.',
+ emitter:'Отоплителни тела. Подовото работи при 35°C, радиаторите при 52°C — по-ниска температура = по-висок COP.',
+ peak:'Пикови часове: когато токът от мрежата е скъп. V2G продава точно тогава.',
+ km:'Среден дневен пробег (18 kWh/100 km). Определя колко ток „излиза“ от батерията всеки ден.',
+ away:'Часове, в които колата я няма — тогава не може да дава ток на дома.',
+ minSoc:'Минимален заряд за утрешното тръгване. Под него колата не отдава ток.',
+ pricePeak:'Цена на тока от мрежата в пиковите часове (€/kWh).',
+ priceOff:'Цена извън пиковите часове (€/kWh) — нощем е най-евтино.',
+ priceFlat:'Цена при равна тарифа (без пик/извън пик).',
+ priceExport:'Цена, на която продаваш излишъка (€/kWh); обикновено е под покупната.',
+ unitPv:'Инвестиция за 1 kWp панели с монтаж.',
+ unitBatt:'Инвестиция за 1 kWh домашен капацитет.',
+ unitHp:'Инвестиция за термопомпа с монтаж.',
+ unitV2g:'Двупосочен (V2G) заряден пост.',
+ unitWind:'Инвестиция за 1 kW микро-вятър с мачта.',
+ wear:'Износ на батерията: разход за всеки преминал kWh (цикли).',
+ netmeter:'Нето-измерване: излишъкът се приспада 1:1 на цената, на която купуваш.',
+ capexToggle:'Показва инвестицията и изплащането. Изключено = само годишната сметка.'};
+const EN_TIPS_EXTRA={pvSize:'Array size in kWp (1 kWp ≈ 5 m²).',
+ battSize:'Home battery capacity.',
+ carSize:'Usable car battery.',
+ city:'PVGIS weather 2005–2016 hourly mean for the city.',
+ tilt:'Roof orientation; south is best.',
+ terrain:'Wind terrain; an urban roof loses ~30%.',
+ ins:'Insulation quality.',tset:'Indoor temperature (+1°C ≈ +6% heating).',
+ emitter:'Emitters: underfloor 35°C vs radiators 52°C.',
+ peak:'Peak window (expensive grid power).',km:'Daily distance (18 kWh/100 km).',
+ away:'Hours the car is away.',minSoc:'Minimum charge kept for departure.',
+ pricePeak:'Peak price €/kWh.',priceOff:'Off-peak price €/kWh.',priceFlat:'Flat price €/kWh.',
+ priceExport:'Export price €/kWh.',unitPv:'€ per kWp installed.',unitBatt:'€ per kWh storage.',
+ unitHp:'Heat-pump install cost.',unitV2g:'V2G charger cost.',unitWind:'€ per kW micro wind.',
+ wear:'Battery wear €/kWh cycled.',netmeter:'Net metering credits export 1:1 at your buying price.',
+ capexToggle:'Shows investment and payback.'};
 const TIPS={bg:{
+ ...BG_TIPS_EXTRA,
  selfsuf:'Автономност: каква част от годишното потребление покриваш сам, вместо да купуваш от мрежата. 100% = никога не купуваш ток.',
  bill:'Годишна сметка само за електричество (opex): платено минус продадено, плюс износ на батериите. НЕ включва инвестицията — включи CAPEX, за да я видиш.',
  co2:'CO₂ от внесения ток (275 g/kWh за България). Собственото производство е нула.',
@@ -518,6 +559,7 @@ const TIPS={bg:{
  evsched:'График на колата: пробег на ден, часове извън дома и минимален заряд преди тръгване.',
  missions:'Изпълни условията, променяйки настройките. Проверява се автоматично след всяка промяна.'},
 en:{
+ ...EN_TIPS_EXTRA,
  selfsuf:'Self-sufficiency: share of yearly demand you cover yourself instead of buying from the grid.',
  bill:'Yearly electricity bill (opex): paid minus sold, plus battery wear. Excludes investment — enable CAPEX to see it.',
  co2:'CO₂ from imported power (275 g/kWh for BG). Own generation counts as zero.',
@@ -625,8 +667,15 @@ function bindUI(){
   $('#fullBtn').addEventListener('click',togglePresent);
   $('#exitPresent').addEventListener('click',togglePresent);
   tipEl=$('#tip');
-  $$('.info').forEach(b=>{b.addEventListener('mouseenter',()=>showTip(b));b.addEventListener('focus',()=>showTip(b));
-    b.addEventListener('click',e=>{e.preventDefault();showTip(b);});b.addEventListener('mouseleave',hideTip);b.addEventListener('blur',hideTip);});
+  $$('[data-tip]').forEach(b=>{
+    b.addEventListener('mouseenter',()=>showTip(b));
+    b.addEventListener('mouseleave',hideTip);
+    if(b.classList.contains('info')){                 // only the ⓘ button swallows the click
+      b.addEventListener('focus',()=>showTip(b));
+      b.addEventListener('blur',hideTip);
+      b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showTip(b);});
+    }
+  });
   addEventListener('scroll',hideTip,{passive:true});
 }
 function togglePresent(){const on=document.body.classList.toggle('present');
