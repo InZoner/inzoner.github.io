@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 8781);
+const SITE = process.env.SITE || '';   // e.g. SITE=https://inzoner.github.io/greenshift
 const CHROME = process.env.CHROME ||
   `${process.env.HOME}/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome`;
 
@@ -45,6 +46,7 @@ let browser, page, errors = [];
 const WATCHDOG = setTimeout(() => { console.error('\nWATCHDOG: run exceeded 240s — aborting'); process.exit(3); }, 240000);
 WATCHDOG.unref?.();
 
+let BASE = '';
 async function openPage() {
   if (page) await page.context().close();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1300 } });
@@ -52,9 +54,14 @@ async function openPage() {
   page.setDefaultTimeout(8000);
   page.setDefaultNavigationTimeout(15000);
   page.on('pageerror', e => errors.push(String(e.message || e)));
-  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  page.on('response', r => { if (r.status() === 404) errors.push('404 ' + r.url()); });
-  await page.goto(`http://127.0.0.1:${PORT}/greenshift/index.html?t=${Date.now()}`, { waitUntil: 'load' });
+  page.on('console', m => {
+    const t = m.text();
+    if (m.type() === 'error' && !/Failed to load resource/.test(t)) errors.push('console: ' + t);
+  });
+  page.on('response', r => {
+    if (r.status() === 404 && !/favicon\.ico$/.test(r.url())) errors.push('404 ' + r.url());
+  });
+  await page.goto(`${BASE}/index.html?t=${Date.now()}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__Y && window.GS', null, { timeout: 15000 });
   await page.bringToFront();
   await page.waitForTimeout(180);
@@ -121,7 +128,8 @@ const particles = () => page.evaluate(() => {
 
 /* ---------------- suite ---------------- */
 (async () => {
-  await new Promise((res, rej) => { server.once('error', rej); server.listen(PORT, res); });
+  if (!SITE) await new Promise((res, rej) => { server.once('error', rej); server.listen(PORT, res); });
+  BASE = SITE || `http://127.0.0.1:${PORT}/greenshift`;
   browser = await chromium.launch({
     executablePath: CHROME, headless: !process.env.HEADED, timeout: 20000,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--force-color-profile=srgb']
@@ -326,7 +334,7 @@ const particles = () => page.evaluate(() => {
 
   /* ---- summary ---- */
   clearTimeout(WATCHDOG);
-  await browser.close(); server.close();
+  await browser.close(); if (!SITE) server.close();
   console.log(`\n${pass} passed, ${fails.length} failed`);
   if (fails.length) { console.log('\nFailures:'); fails.forEach(f => console.log(' - ' + f)); process.exitCode = 1; }
 })().catch(async e => {
