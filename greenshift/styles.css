@@ -218,3 +218,8 @@ body.present .missions{display:none}
 .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ptitle{flex:1 0 100%;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:#6f7d8c;font-weight:600;margin-bottom:2px}
 .presets .pbtn{flex:1 1 auto;font-size:11.5px;padding:6px 8px;min-height:30px}
+/* Level 2 projector mode: keep the charts and the time controls, drop only the
+   configuration panels — the charts ARE the lesson on a projector. */
+body.lvl2.present .controlsbar:not(.timebar){display:none}
+body.lvl2.present .charts{display:grid}
+body.lvl2.present .timebar{display:block}
