@@ -311,3 +311,41 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px}
 .socbar .fill{height:100%;transition:width .25s ease-out}
 .socbar b{color:#cfe0ec;font-variant-numeric:tabular-nums;font-weight:500}
 .socbars.busy{border-color:#1f5138}
+
+/* ============ motion system (shared by all three levels) ============ */
+:root{
+  --dur-flow: 2.4s;            /* one particle loop at 10 kW */
+  --dur-quick: 130ms;          /* hover, small state changes */
+  --dur-set: 260ms;            /* value / chart / bar transitions */
+  --ease: cubic-bezier(.4,0,.2,1);
+}
+@keyframes flow{from{offset-distance:0%}to{offset-distance:100%}}
+#flows circle,#flowsGlow circle{
+  animation:flow var(--dur-flow,2.4s) linear infinite;
+  animation-duration:var(--dur,2.4s);
+  will-change:offset-distance;
+}
+#flowsGlow circle{filter:none}                 /* soft dot comes from a gradient, not a blur */
+.fgrp.rev circle{animation-direction:reverse}
+.fgrp.off{display:none}
+.ease{transition:all var(--dur-set) var(--ease)}
+@media (prefers-reduced-motion: reduce){
+  #flows circle,#flowsGlow circle,#windBlades{animation:none !important;transition:none !important}
+  .fgrp.off{display:block}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important}
+}
+
+/* L3 interconnectors: energy visibly moving along the line, CSS only */
+@keyframes dashflow{from{stroke-dashoffset:0}to{stroke-dashoffset:-28}}
+#bgLinks path.live{stroke-dasharray:7 7;stroke-width:2;animation:dashflow 1.6s linear infinite}
+/* L2 import particles inherit the shared motion system */
+#importParticles circle{animation:flow var(--dur,1.4s) linear infinite;will-change:offset-distance}
+.socbar .fill{transition:width var(--dur-set,260ms) var(--ease),background var(--dur-set,260ms) var(--ease)}
+
+/* L2 smoke: CSS-driven plume (was 14 attribute writes per frame) */
+@keyframes smokeRise{
+  0%{transform:translate(0,0) scale(.85);opacity:.9}
+  60%{opacity:.45}
+  100%{transform:translate(0,-72px) scale(2.3);opacity:0}
+}
+.smk{transform-box:fill-box;animation:smokeRise 1.4s linear infinite;will-change:transform,opacity}

@@ -382,20 +382,39 @@ function renderScene(i0){
   else{gt.textContent='износ '+cur.exp.toFixed(1)+' kW';gt.setAttribute('fill','#7fe0a8');}
 }
 
-/* ---------- particles ---------- */
+/* ---------- particles ----------
+ * Motion is CSS (offset-path), not JS: zero per-frame DOM writes, fully
+ * composited. The glow is a radial gradient, never an SVG filter (a filter on a
+ * moving node cannot be composited and re-renders every frame).
+ * Colours / direction / speed change once per hour, not 60x per second.
+ */
 const flows=[];
+const NS='http://www.w3.org/2000/svg';
+const FLOW_CFG={pGround:{c:'#ff9f43',n:5,r:3.4,f:0.3},pHeat:{c:'#ff9f43',n:4,r:3.4,f:0.3},
+  pPv:{c:'#ffd93d',n:6,r:3.4,f:0.3},pWind:{c:'#8ffaea',n:8,r:4.6,f:0.65},
+  pBatt:{c:'#4dabf7',n:4,r:3.4,f:0.3},pEv:{c:'#4dabf7',n:4,r:3.4,f:0.3},pGrid:{c:'#e5484d',n:6,r:3.4,f:0.3}};
 function initFlows(){
-  const cfg={pGround:{c:'#ff9f43',n:5,r:3.4,f:0.3},pHeat:{c:'#ff9f43',n:4,r:3.4,f:0.3},
-    pPv:{c:'#ffd93d',n:6,r:3.4,f:0.3},pWind:{c:'#8ffaea',n:8,r:4.6,f:0.65},
-    pBatt:{c:'#4dabf7',n:4,r:3.4,f:0.3},pEv:{c:'#4dabf7',n:4,r:3.4,f:0.3},pGrid:{c:'#e5484d',n:6,r:3.4,f:0.3}};
-  const g=$('#flows');
-  for(const id in cfg){
-    const path=document.getElementById(id);if(!path)continue;
-    const len=path.getTotalLength(),arr=[];
-    for(let k=0;k<cfg[id].n;k++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
-      c.setAttribute('r',cfg[id].r);c.setAttribute('fill',cfg[id].c);c.setAttribute('filter','url(#glow)');
-      c.style.opacity=0;g.appendChild(c);arr.push({el:c,phase:k/cfg[id].n});}
-    flows.push({id,path,len,arr,color:cfg[id].c,r:cfg[id].r,floor:cfg[id].f});
+  const g=$('#flows'), gh=$('#flowsGlow');
+  for(const id in FLOW_CFG){
+    const path=document.getElementById(id); if(!path) continue;
+    const d=path.getAttribute('d'), cfg=FLOW_CFG[id];
+    const mk=(parent,isHalo,k)=>{
+      const grp=document.createElementNS(NS,'g');
+      grp.setAttribute('class','fgrp'); grp.dataset.id=id;
+      const arr=[];
+      for(let i=0;i<cfg.n;i++){
+        const c=document.createElementNS(NS,'circle');
+        c.setAttribute('r',isHalo?cfg.r*1.9:cfg.r);
+        c.setAttribute('fill',isHalo?'url(#dotGlow)':cfg.c);
+        c.style.offsetPath='path("'+d+'")';
+        c.style.animationDelay=(-(i/cfg.n)*2.4)+'s';
+        c.style.opacity='0';
+        grp.appendChild(c); arr.push(c);
+      }
+      parent.appendChild(grp); return {grp,arr};
+    };
+    const core=mk(g,false), halo=mk(gh,true);
+    flows.push({id,core,halo,color:cfg.c,floor:cfg.f,dur:2.4});
   }
 }
 function rateFor(id){
@@ -410,26 +429,32 @@ function rateFor(id){
     case 'pGrid':return Math.abs((cur.imp||0)-(cur.exp||0)-(cur.v2g||0));
   }return 0;
 }
-function stepParticles(dt){
+/* one write per flow per hour change — never per frame */
+function syncFlows(){
   const i=curIdx;
   const netGrid=(cur.imp||0)-(cur.exp||0)-(cur.v2g||0);   // >0 import, <0 export
   for(const f of flows){
-    const rate=Math.abs(rateFor(f.id)),show=rate>0.02;
-    const speed=(f.id==='pWind'?0.30:0.12)+Math.min(rate,10)*0.24;
-    let col=f.color,dir=1;
-    if(f.id==='pGrid'){col=netGrid>0?'#e5484d':'#3ddc84';dir=netGrid>0?-1:1;}     // import: pylon->house
-    else if(f.id==='pEv'){const ev=(Y.evFlow[i]||0);dir=ev>0?-1:1;                 // discharge: car->house
-      col=ev>0?'#ffd166':'#4dabf7';}                                               // gold when the car gives back
+    const rate=Math.abs(rateFor(f.id)), show=rate>0.02;
+    let col=f.color, dir=1;
+    if(f.id==='pGrid'){col=netGrid>0?'#e5484d':'#3ddc84'; dir=netGrid>0?-1:1;}
+    else if(f.id==='pEv'){const ev=(Y.evFlow[i]||0); dir=ev>0?-1:1; col=ev>0?'#ffd166':'#4dabf7';}
     else if(f.id==='pBatt'){dir=(Y.battFlow[i]||0)>0?-1:1;}
-    for(const p of f.arr){
-      if(show){p.phase=(p.phase+dir*speed*dt+1)%1;const pt=f.path.getPointAtLength(p.phase*f.len);
-        p.el.setAttribute('cx',pt.x);p.el.setAttribute('cy',pt.y);p.el.setAttribute('fill',col);
-        p.el.style.opacity=clamp(f.floor+rate*0.09,f.floor,1);}
-      else p.el.style.opacity=0;
+    const speed=(f.id==='pWind'?0.30:0.12)+Math.min(rate,10)*0.24;   // path lengths / s
+    const dur=clamp(1/Math.max(speed,0.06),0.6,9);
+    if(Math.abs(dur-f.dur)>f.dur*0.15){f.dur=dur;}              // avoid jitter on tiny changes
+    const op=show?clamp(f.floor+rate*0.09,f.floor,1):0;
+    for(const target of [f.core,f.halo]){
+      target.grp.style.setProperty('--dur',f.dur.toFixed(2)+'s');
+      target.grp.classList.toggle('rev',dir<0);
+      target.grp.classList.toggle('off',!show);
+      for(const c of target.arr){
+        c.style.opacity=String(target===f.halo?op*0.55:op);
+        if(target===f.core) c.setAttribute('fill',col); else c.style.color=col;
+      }
     }
   }
 }
-
+const stepParticles=()=>syncFlows();      // kept for GS.tick()/tests
 /* ---------- charts ---------- */
 function renderDayChart(){
   const svg=$('#dayChart'),W=560,Hh=190,pad=6,base=Math.min(Math.floor(state.hour/24)*24,N-24);
@@ -593,7 +618,7 @@ const hideTip=()=>{if(tipEl)tipEl.style.display='none';};
 
 /* ---------- wiring ---------- */
 function refreshAll(){recompute();renderMetrics();renderSeasonChart();refreshDay();renderMissions();renderCompare();saveURL();}
-function refreshDay(){renderDayChart();updateLive();}
+function refreshDay(){renderDayChart();updateLive();syncFlows();}
 function syncUI(){
   const map={sysPv:'pv',sysWind:'wind',sysHp:'hp',sysBatt:'batt',sysEv:'ev'};
   for(const id in map)$('#'+id).checked=state.sys[map[id]];
@@ -703,7 +728,7 @@ function loop(t){
     if(acc>=1){const step=Math.floor(acc);acc-=step;state.hour=(state.hour+step)%N;
       $('#scrub').value=Math.round(state.hour);refreshDay();}}
   curIdx=clamp(Math.round(state.hour),0,N-1);
-  stepParticles(dt);animateWind(dt);window.__frames++;
+  animateWind(dt);window.__frames++;
   requestAnimationFrame(loop);
 }
 
@@ -738,7 +763,7 @@ function boot(){
 document.addEventListener('DOMContentLoaded',boot);
 window.__frames=0;
 try{
-  window.GS={simulate,state,CITY,tick:(n=4,dt=0.25)=>{for(let k=0;k<n;k++)stepParticles(dt);},
+  window.GS={simulate,state,CITY,tick:(n=4)=>{for(let k=0;k<n;k++)syncFlows();},
     cities:Object.entries(CITY).map(([id,v])=>({id,name:v.name})),
     localHour:i=>localDate(i).h, inPeak, ORIENT, INS_LABEL,
     constants:{BATT_EFF,INV_EFF,INV_RATIO,EV_EFF,HP_MAX_THERMAL,RES_MAX_THERMAL,CO2_G_PER_KWH,EV_KWH_PER_KM}};

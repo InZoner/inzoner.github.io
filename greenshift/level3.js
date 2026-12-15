@@ -395,7 +395,12 @@ function renderScene(k) {
     m.el.setAttribute('opacity', String(0.35 + 0.6 * (m.type === 'solar' ? solarCF : cf)));
     if (m.type === 'battery') m.el.setAttribute('r', String(m.base * (0.9 + 0.35 * clamp(Math.abs(h.battF || 0) / 500, 0, 1))));
   });
-  $$('#bgLinks path').forEach(p => p.setAttribute('opacity', h.imp > 50 ? '0.75' : '0.25'));
+  $$('#bgLinks path').forEach(p => {
+    const live = h.imp > 50 || (h.exp || 0) > 50;
+    p.setAttribute('opacity', live ? '0.8' : h.imp > 1 ? '0.35' : '0.18');
+    p.classList.toggle('live', live);            // CSS dash animation, no per-frame JS
+    p.style.animationDuration = live ? (2.2 - Math.min(Math.max(h.imp, h.exp || 0) / 4000, 1) * 1.6).toFixed(2) + 's' : '';
+  });
   /* палс на батерийните маркери, когато реално работят */
   Object.values(markerEls).forEach(m => {
     if (m.type !== 'battery') return;

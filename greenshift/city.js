@@ -448,12 +448,19 @@ function buildScene(){
   // smoke slots
   smokeGroups.coal=$('#coalSmoke'); smokeGroups.gas=$('#gasSmoke');
   for(let i=0;i<7;i++){
-    smokeGroups.coal.appendChild(el('circle',{cx:0,cy:0,r:9,fill:'#b9c2cc',opacity:0,class:'smk'}));
-    smokeGroups.gas.appendChild(el('circle',{cx:0,cy:0,r:6,fill:'#cdd6de',opacity:0,class:'smk'}));
+    {const c=el('circle',{cx:0,cy:0,r:9,fill:'#b9c2cc',opacity:0,class:'smk'});
+     c.style.animationDelay=(-(i/7)*1.4).toFixed(2)+'s';smokeGroups.coal.appendChild(c);}
+    {const c=el('circle',{cx:0,cy:0,r:6,fill:'#cdd6de',opacity:0,class:'smk'});
+     c.style.animationDelay=(-(i/7)*1.7).toFixed(2)+'s';smokeGroups.gas.appendChild(c);}
   }
   // import particles
   const ip=$('#importParticles');
-  for(let i=0;i<10;i++)ip.appendChild(el('circle',{r:2.6,fill:'#a98ff0',opacity:0,class:'imp'}));
+  {const w=$('#importWire'), d=w&&w.getAttribute('d');
+   [...ip.querySelectorAll('circle')].forEach((c,i)=>{
+     if(d){c.style.offsetPath='path("'+d+'")';}
+     c.style.animationDelay=(-(i/10)*1.4)+'s';
+     c.setAttribute('fill','#a98ff0');
+   });}
   $('#days').innerHTML=[1,2,3,4,5,6,7].map(d=>`<span>${lang==='bg'?'ден':'day'} ${d}</span>`).join('');
 }
 
@@ -594,20 +601,17 @@ function renderScene(k){
   // smoke: coal dirty, gas light
   const coalMax=Math.max(state.coalMW,1), gasMax=Math.max(state.chpMW,1);
   const cs=(h.coal/coalMax), gs=(h.gas/gasMax)*0.6;
-  smokeGroups.coal.querySelectorAll('.smk').forEach((c,i)=>{
-    const t=((perfNow/1400)+i/7)%1;
-    c.setAttribute('cx',Math.sin(t*6+i)*8);
-    c.setAttribute('cy',-t*70);
-    c.setAttribute('r',9+t*13);
-    c.setAttribute('opacity',String(cs*0.5*(1-t)));
-  });
-  smokeGroups.gas.querySelectorAll('.smk').forEach((c,i)=>{
-    const t=((perfNow/1700)+i/7)%1;
-    c.setAttribute('cx',Math.sin(t*5+i)*5);
-    c.setAttribute('cy',-t*52);
-    c.setAttribute('r',6+t*9);
-    c.setAttribute('opacity',String(gs*0.4*(1-t)));
-  });
+  // smoke is CSS-driven; here we only set the plume strength (once per hour).
+  // The opacity ATTRIBUTE is the strength contract (tests + a11y read it);
+  // the visible fade comes from the CSS keyframes.
+  if(smokeGroups.coal){
+    smokeGroups.coal.style.opacity=String(cs*0.5);
+    smokeGroups.coal.querySelectorAll('.smk').forEach(c=>c.setAttribute('opacity',String(cs*0.6)));
+  }
+  if(smokeGroups.gas){
+    smokeGroups.gas.style.opacity=String(gs*0.4);
+    smokeGroups.gas.querySelectorAll('.smk').forEach(c=>c.setAttribute('opacity',String(gs*0.5)));
+  }
 
   // rotors
   const wcf=h.wind/Math.max(state.windMW,1);
@@ -636,16 +640,15 @@ function renderScene(k){
   const lit=dayF<0.4?0.75:0.18;
   $$('.win').forEach((w,i)=>w.setAttribute('opacity',String(lit*(0.5+((i*37)%50)/100))));
 
-  // import particles along the wire
-  const wire=$('#importWire'), imp=clamp(h.imp/Math.max(state.importCap,1),0,1);
-  const len=wire.getTotalLength();
-  $$('#importParticles circle').forEach((c,i)=>{
-    if(imp<=0.01){c.setAttribute('opacity','0');return;}
-    const t=((perfNow/1800)+i/10)%1;
-    const p=wire.getPointAtLength(t*len);
-    c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);
-    c.setAttribute('opacity',String(0.25+0.6*imp));
-  });
+  // import particles: CSS motion path, one write per hour (see styles.css .fgrp)
+  const imp=clamp(h.imp/Math.max(state.importCap,1),0,1);
+  const ipg=$('#importParticles');
+  if(ipg){
+    const on=imp>0.01;
+    ipg.classList.toggle('off',!on);
+    ipg.style.opacity=String(on?0.35+0.6*imp:0);
+    if(on) ipg.style.setProperty('--dur',(1.8-Math.min(imp,1)*0.9).toFixed(2)+'s');
+  }
 
   // live labels
   const setLab=(id,v,unit)=>{const e=$('#'+id);e.textContent=fmt(v)+' '+unit;
@@ -680,10 +683,11 @@ function renderScene(k){
 
 /* ---------- loop ---------- */
 let perfNow=0, hourF=84, playing=false, speed=6, lastT=0;
+let lastSceneHour=-1;
 function tick(t){
   const dt=Math.min(0.25,(t-lastT)/1000||0); lastT=t; perfNow=t;
   if(playing){ hourF+=speed*dt; if(hourF>=WEEK_LEN){hourF=0;} hourIdx=Math.floor(hourF); $('#scrub').value=String(hourIdx); }
-  renderScene(hourIdx);
+  if(sceneDirty || hourIdx!==lastSceneHour){ renderScene(hourIdx); lastSceneHour=hourIdx; sceneDirty=false; }
   requestAnimationFrame(tick);
 }
 
@@ -693,7 +697,8 @@ function syncSwitches(){
     if(inp) el.classList.toggle('on',inp.checked);});
 }
 
-function refresh(fromScrub){
+let sceneDirty=true;
+function refresh(fromScrub){ sceneDirty=true;
   syncSwitches();
   recompute(); renderMetrics(); renderMissions(); renderWeekChart(); renderFreqChart();
   if(fromScrub!==true) hourIdx=Math.min(hourIdx,WEEK_LEN-1);
