@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GreenShift · Ниво 2 — Град</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body class="lvl2">
 <header class="topbar">
@@ -116,27 +116,29 @@
 
   <section class="panel">
     <div class="metrics">
-      <div class="m big"><span class="mlabel"><span data-k="unserved">Недостиг на ток</span><button class="info" data-tip="unserved" aria-label="i">i</button></span>
-        <span id="mUnserved" class="mval">—</span><span id="dUnserved" class="mdelta"></span></div>
+      <div class="m big"><span class="mlabel"><span data-k="unserved">Недостиг на ток</span><button class="info" data-tip="unservedF" aria-label="i">i</button></span>
+        <span id="mUnserved" class="mval">—</span><span id="mUnservedSub" class="msub">—</span></div>
       <div class="m big"><span class="mlabel"><span data-k="co2">CO₂ интензитет</span><button class="info" data-tip="co2" aria-label="i">i</button></span>
         <span id="mCo2" class="mval">—</span><span id="dCo2" class="mdelta"></span></div>
       <div class="m"><span class="mlabel"><span data-k="res">Дял ВЕИ</span><button class="info" data-tip="res" aria-label="i">i</button></span>
         <span id="mRes" class="mval">—</span><span id="dRes" class="mdelta"></span></div>
-      <div class="m"><span class="mlabel"><span data-k="cost">Цена за системата</span><button class="info" data-tip="cost" aria-label="i">i</button></span>
+      <div class="m"><span class="mlabel"><span data-k="cost">Цена за системата</span><button class="info" data-tip="costF" aria-label="i">i</button></span>
         <span id="mCost" class="mval">—</span><span id="dCost" class="mdelta"></span></div>
       <div class="m"><span class="mlabel"><span data-k="rocof">Честота (RoCoF)</span><button class="info" data-tip="rocof" aria-label="i">i</button></span>
-        <span id="mRocof" class="mval">—</span></div>
+        <span id="mRocof" class="mval">—</span><span id="mRocofSub" class="msub">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="reserve">Спининг резерв</span><button class="info" data-tip="reserve" aria-label="i">i</button></span>
+        <span id="mReserve" class="mval">—</span><span id="mReserveSub" class="msub">—</span></div>
       <div class="m"><span class="mlabel"><span data-k="inertia">Инерция H (s)</span><button class="info" data-tip="inertia" aria-label="i">i</button></span>
         <span id="mInertia" class="mval">—</span></div>
-      <div class="m"><span class="mlabel"><span data-k="curt">Отрязан излишък</span><button class="info" data-tip="curt" aria-label="i">i</button></span>
-        <span id="mCurt" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="curt">Отрязан излишък</span><button class="info" data-tip="curtF" aria-label="i">i</button></span>
+        <span id="mCurt" class="mval">—</span><span id="mCurtSub" class="msub">—</span></div>
       <div class="m"><span class="mlabel"><span data-k="import">Внос</span><button class="info" data-tip="import" aria-label="i">i</button></span>
         <span id="mImport" class="mval">—</span></div>
     </div>
     <div class="metrics env" id="envRow">
-      <div class="m"><span class="mlabel"><span data-k="pm">Въздух (PM2.5 индекс)</span><button class="info" data-tip="pm" aria-label="i">i</button></span><span id="mPm" class="mval">—</span></div>
-      <div class="m"><span class="mlabel"><span data-k="land">Земя (ха)</span><button class="info" data-tip="land" aria-label="i">i</button></span><span id="mLand" class="mval">—</span></div>
-      <div class="m"><span class="mlabel"><span data-k="water">Вода (m³)</span><button class="info" data-tip="water" aria-label="i">i</button></span><span id="mWater" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="pm">Въздух (PM2.5 индекс)</span><button class="info" data-tip="pmF" aria-label="i">i</button></span><span id="mPm" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="land">Земя (ха)</span><button class="info" data-tip="landF" aria-label="i">i</button></span><span id="mLand" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="water">Вода (m³)</span><button class="info" data-tip="waterF" aria-label="i">i</button></span><span id="mWater" class="mval">—</span></div>
       <div class="m"><span class="mlabel"><span data-k="billHH">Сметка на домакинство</span><button class="info" data-tip="billHH" aria-label="i">i</button></span><span id="mBillHH" class="mval">—</span></div>
       <div class="m"><span class="mlabel"><span data-k="cyc">Цикли / купен ток</span><button class="info" data-tip="cyc" aria-label="i">i</button></span><span id="mCyc" class="mval">—</span></div>
     </div>
@@ -196,18 +198,31 @@
       <div class="systog" data-tip="dunkel"><svg class="ic"><use href="#i-wind-turbine"/></svg><span data-k="dunkelLabel">Дункелфлауте (мрачно, тихо)</span><input type="checkbox" id="tDunkel"><i class="sw"></i></div>
       <div class="systog" data-tip="syncon"><svg class="ic"><use href="#i-grid"/></svg><span data-k="synLabel">Синхронен компенсатор</span><input type="checkbox" id="tSyn"><i class="sw"></i></div>
       <div class="systog" data-tip="arb"><svg class="ic"><use href="#i-battery-storage"/></svg><span data-k="arbLabel">Батерия: нощен арбитраж</span><input type="checkbox" id="tArb"><i class="sw"></i></div>
+      <div class="systog" data-tip="gfm"><svg class="ic"><use href="#i-battery-storage"/></svg><span data-k="gfmLabel">Grid-forming инвертор</span><input type="checkbox" id="tGfm"><i class="sw"></i></div>
     </div>
-    <div class="weeknav">
-      <button class="pbtn small" id="wkCold" data-k="wkCold">Студена седмица</button>
-      <button class="pbtn small" id="wkMild" data-k="wkMild">Мека седмица</button>
+    <div class="segwrap">
+      <div class="seglabel"><span data-k="gridMode">Режим на мрежата</span><button class="info" data-tip="gridMode" aria-label="i">i</button></div>
+      <div class="seg" id="gmSeg">
+        <button data-mode="sync" class="active" aria-pressed="true" data-k="gmSync">Свързана</button>
+        <button data-mode="island" aria-pressed="false" data-k="gmIsland">Островна</button>
+      </div>
+    </div>
+    <div class="segwrap">
+      <div class="seglabel"><span data-k="weekProfile">Температурен профил</span></div>
+      <div class="seg" id="wxSeg">
+        <button data-t="-5" data-k="wxCold">Студена −5°</button>
+        <button data-t="0" class="active" aria-pressed="true" data-k="wxNormal">Нормална</button>
+        <button data-t="4" data-k="wxMild">Мека +4°</button>
+      </div>
     </div>
     <div class="presets">
       <div class="ptitle" data-k="presets">Готови сценарии</div>
-      <button class="pbtn small presetbtn">Базова линия</button>
-      <button class="pbtn small presetbtn">Изход от въглищата</button>
-      <button class="pbtn small presetbtn">Дункелфлауте</button>
-      <button class="pbtn small presetbtn">100% ВЕИ опит</button>
+      <button class="pbtn small presetbtn" data-tip="preset0">Базова линия</button>
+      <button class="pbtn small presetbtn" data-tip="preset1">Изход от въглищата</button>
+      <button class="pbtn small presetbtn" data-tip="preset2">Дункелфлауте</button>
+      <button class="pbtn small presetbtn" data-tip="preset3">100% ВЕИ опит</button>
     </div>
+    <div id="presetDesc" class="presetdesc">Днес: 60 MW въглища, 60 MW газ, 60 MWp PV, внос до 80 MW. Мръсна, но сигурна.</div>
     <div class="ctitle" style="margin-top:10px"><span data-k="missions">Мисии</span><button class="info" data-tip="missions" aria-label="i">i</button></div>
     <div class="missions" id="missions"></div>
   </div>
@@ -240,9 +255,35 @@
 
 <footer class="src">Данни: PVGIS (JRC/ЕС) 2005–2016 по час · CO₂ газ 400 g/kWh, въглища 1000 g/kWh, внос 275 g/kWh · въглеродна цена 80 €/t · 100 000 жители, зимна седмица · учебен модел, не инвестиционен съвет.</footer>
 
+<div id="helpModal" class="modal" hidden>
+  <div class="modalbg"></div>
+  <div class="modalbox" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modalhead"><h2 id="helpTitle">GreenShift · Ниво 2 — Град</h2><button id="helpClose" class="chip" aria-label="Затвори">✕</button></div>
+    <div class="modalbody">
+      <h3>Какво гледаш</h3>
+      <p>100 000 жители, една зимна седмица (14–20 януари), часова стъпка. Товарът е синтетичен профил (4,8 MWh/човек годишно) с утринен и вечерен пик. Слънцето и вятърът са реални, по час, от PVGIS за Ловеч.</p>
+      <h3>Диспетчинг (ред на разходите)</h3>
+      <p>ВЕИ → батерия → V2G → газ (топлинно-воден, ≥40 %) → въглища (≥50 %, дълъг старт) → внос → недостиг. Газът и въглищата се движат с рампи 60 %/ч и 25 %/ч от мощността.</p>
+      <h3>Формули</h3>
+      <ul>
+        <li><b>Недостиг (MWh)</b> = Σ(товар − доставено); пикът е max на часовия недостиг.</li>
+        <li><b>RoCoF (остров)</b> = ΔP · 50 / (2 · H · S<sub>base</sub>), H = (3·хидро + 5·газ + 6·въглища)/S<sub>base</sub> + 1,2 (синхронен компенсатор) + 1,0 (grid-forming батерия).</li>
+        <li><b>RoCoF (мрежа)</b> = ΔP · 50 / (2 · (H + 3,0) · 9000) — инерцията и мощността на националната система.</li>
+        <li><b>CO₂ интензитет</b> = Σ(MWh × g/kWh) / доставени MWh; газ 400, въглища 1000, внос 275, слънце 45, вятър 11, хидро 24.</li>
+        <li><b>Цена</b> = гориво + CO₂ × 80 €/t + внос 120 €/MWh (нощен 60) + недостиг 2000 €/MWh.</li>
+        <li><b>PM2.5</b> = 2,2 × средни въглищни MW + 0,35 × средни газови MW (вносът не замърсява града).</li>
+        <li><b>Земя</b> = 1,8 ha/MWp PV + 1,2 ha/MW вятър. <b>Вода</b> = 1,8 m³/MWh въглища + 0,7 газ.</li>
+        <li><b>Спининг резерв</b> = свободна мощност + батерия + внос; под 10 % от товара е риск.</li>
+      </ul>
+      <h3>Сценарии</h3>
+      <p>Базова линия · Изход от въглищата · Дункелфлауте · 100 % ВЕИ опит (остров, без газ и внос — показва цената на независимостта).</p>
+    </div>
+  </div>
+</div>
+
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=10"></script>
 <script src="icons.js?v=10"></script>
-<script src="city.js?v=14"></script>
+<script src="city.js?v=16"></script>
 </body>
 </html>

@@ -61,7 +61,8 @@ const k = () => page.evaluate(() => {
   const q = window.GS2.k;
   return { un: q.unPct, co2: q.co2, res: q.res, cost: q.cost, rocof: q.maxRocof,
     H: q.inertia, curt: q.curt, imp: q.impPct, pm: q.pm, land: q.land, hh: q.hhBill, shed: q.shedH,
-    cycN: q.cycles, arb: q.arb };
+    cycN: q.cycles, arb: q.arb, rocofI: q.rocofI, rocofS: q.rocofS,
+    peakUn: q.peakUn, unMWh: q.unMWh, curtMWh: q.curtMWh, lowRes: q.lowResH, reserve: q.heatMWh };
 });
 const hours = () => page.evaluate(() => window.GS2.result.hours.map(h => ({ ...h })));
 const setRange = async (id, v) => { await page.evaluate(([i, val]) => {
@@ -123,6 +124,8 @@ try {
   const pvHi = await k(), hPV = (await hours())[38];
   ok('PV slider raises solar output', hPV.pv > 20, `${hPV.pv.toFixed(0)} MW at 14:00`);
   ok('…and the solar label follows', (await page.textContent('#labSolar')).includes('MW'));
+  await page.evaluate(() => window.GS2.setHour(38));   // midday, so the array is producing
+  await settle(200);
   ok('…and the panels brighten', await page.evaluate(() =>
     document.querySelector('.pvcell').getAttribute('fill') !== '#1b3a4f'));
   ok('…and RES share rises', pvHi.res > base.res, `${base.res.toFixed(0)}% → ${pvHi.res.toFixed(0)}%`);
@@ -221,14 +224,15 @@ try {
   const fBase = await k();
   await setToggle('tSyn', true);
   const fSyn = await k();
-  ok('synchronous condenser lowers islanded RoCoF', fSyn.rocof < fBase.rocof,
-    `${fBase.rocof.toFixed(1)} → ${fSyn.rocof.toFixed(1)} Hz/s`);
+  ok('synchronous condenser lowers islanded RoCoF', fSyn.rocofI < fBase.rocofI,
+    `${fBase.rocofI.toFixed(1)} → ${fSyn.rocofI.toFixed(1)} Hz/s`);
   ok('…and raises inertia constant H', fSyn.H > fBase.H, `${fBase.H.toFixed(1)} → ${fSyn.H.toFixed(1)} s`);
   await setToggle('tSyn', false);
   await plantToggle('chpOn', false); await plantToggle('hydroOn', false);
   const fInv = await k();
   ok('all-inverter system has near-zero inertia', fInv.H < 0.2, fInv.H.toFixed(2) + ' s');
-  ok('…and a dangerous RoCoF', fInv.rocof > 10, fInv.rocof.toFixed(1) + ' Hz/s');
+  ok('…and a dangerous islanded RoCoF', fInv.rocofI > 10, fInv.rocofI.toFixed(1) + ' Hz/s');
+  ok('…while the interconnected grid stays calm', fInv.rocofS < 0.5, fInv.rocofS.toFixed(3) + ' Hz/s');
   ok('…and cannot meet the load (imports capped)', fInv.un > 1, fInv.un.toFixed(1) + '% unserved');
 
   /* ---------------- scenarios ---------------- */
@@ -251,10 +255,68 @@ try {
   const ms = await page.evaluate(() => [...document.querySelectorAll('.mrow')]
     .map(r => r.className.includes('ok')));
   ok('maxed-out RES+storage+syncon passes all three missions', ms.every(Boolean),
-    JSON.stringify({ un: +done.un.toFixed(2), co2: Math.round(done.co2), res: Math.round(done.res), rocof: +done.rocof.toFixed(1) }));
+    JSON.stringify({ un: +done.un.toFixed(2), co2: Math.round(done.co2), res: Math.round(done.res), rocof: +done.rocofI.toFixed(1) }));
   ok('…serving the whole week', done.un < 1);
   ok('…with RES ≥ 40%', done.res >= 40, done.res.toFixed(0) + '%');
-  ok('…and islanded RoCoF ≤ 5 Hz/s', done.rocof <= 5, done.rocof.toFixed(1) + ' Hz/s');
+  ok('…and islanded RoCoF ≤ 5 Hz/s', done.rocofI <= 5, done.rocofI.toFixed(1) + ' Hz/s');
+
+  /* ---------------- boot state & grid mode ---------------- */
+  section('Boot state and grid modes');
+  await openPage();
+  ok('boots paused on hour 0', await page.evaluate(() =>
+    document.getElementById('nowHod').textContent === '00:00'
+      && document.getElementById('playBtn').textContent === '▶'),
+    await page.textContent('#nowHod'));
+  const placeholders = await page.evaluate(() =>
+    [...document.querySelectorAll('.mval')].filter(e => { const t = e.textContent.trim();
+      return t === '—' || t === ''; }).map(e => e.id));
+  ok('no KPI is left as a placeholder', placeholders.length === 0, placeholders.join(','));
+  ok('baseline is pinned automatically', await page.evaluate(() =>
+    document.getElementById('cmpBody').textContent.includes('Запомнено')));
+  const gm = await k();
+  ok('interconnected grid imports when short', gm.imp > 0, gm.imp.toFixed(0) + '%');
+  ok('…and its RoCoF is grid-scale (calm)', gm.rocofS < 0.5, gm.rocofS.toFixed(3) + ' Hz/s');
+  await page.click('#gmSeg button[data-mode="island"]'); await settle(260);
+  const isl = await k();
+  ok('islanding forces imports to zero', isl.imp < 0.01, isl.imp.toFixed(2) + '%');
+  ok('…and the islanded RoCoF is displayed', await page.evaluate(() =>
+    document.getElementById('mRocofSub').textContent.includes('остров')));
+  ok('…and the import slider is disabled', await page.evaluate(() =>
+    document.getElementById('sImp').disabled));
+  ok('islanding a system built on imports raises unserved energy', isl.un > gm.un,
+    `${gm.un.toFixed(1)} → ${isl.un.toFixed(1)} %`);
+  await page.click('#gmSeg button[data-mode="sync"]'); await settle(220);
+
+  /* ---------------- heat-led CHP & reserve ---------------- */
+  section('Heat-led CHP, temperature and reserve');
+  const heatGas = async () => page.evaluate(() => {
+    const r = window.GS2.result, a = r.ag;
+    return { heat: +window.GS2.k.avgHeatMW.toFixed(1), gas: Math.round(a.gas),
+      gasMin: Math.round(Math.min(...r.hours.map(h => h.gas))) }; });
+  await page.evaluate(() => window.GS2.applyPreset(window.GS2.presets[1])); await settle(260);
+  await page.click('#wxSeg button[data-t="-5"]'); await settle(260);
+  const wxCold = await heatGas();
+  await page.click('#wxSeg button[data-t="4"]'); await settle(260);
+  const wxMild = await heatGas();
+  ok('colder week raises district heat demand', wxCold.heat > wxMild.heat * 1.3,
+    `${wxMild.heat} → ${wxCold.heat} MW_th`);
+  ok('…and the gas CHP follows the heat floor', wxCold.gasMin > wxMild.gasMin,
+    `min ${wxMild.gasMin} → ${wxCold.gasMin} MW`);
+  ok('…burning more gas', wxCold.gas > wxMild.gas, `${wxMild.gas} → ${wxCold.gas} MWh`);
+  await page.click('#wxSeg button[data-t="0"]'); await settle(200);
+  ok('reserve is reported as a share of hours', await page.evaluate(() =>
+    /%/.test(document.getElementById('mReserve').textContent)));
+  ok('peak deficit is tracked separately from total', await page.evaluate(() => {
+    const k = window.GS2.k;
+    return k.peakUn >= 0 && k.unMWh >= 0 && document.getElementById('mUnservedSub').textContent.includes('MWh'); }));
+  ok('curtailment is reported in MWh', await page.evaluate(() =>
+    document.getElementById('mCurt').textContent.includes('MWh')));
+  ok('help modal explains the formulas', await page.evaluate(async () => {
+    document.getElementById('helpBtn').click();
+    const t = document.getElementById('helpModal').textContent;
+    const okAll = t.includes('RoCoF') && t.includes('PM2.5') && t.includes('S');
+    document.getElementById('helpClose').click();
+    return okAll; }));
 
   /* ---------------- switch visuals (regression: model changed but UI did not) ---------------- */
   section('Switch visuals must follow the state');
@@ -327,7 +389,7 @@ try {
   const exit = await k();
   ok('coal exit halves the carbon', exit.co2 < pBase.co2 * 0.6,
     `${pBase.co2.toFixed(0)} → ${exit.co2.toFixed(0)} g/kWh`);
-  ok('…and the UI follows the preset (PV slider moved)', await page.textContent('#vPv') === '150',
+  ok('…and the UI follows the preset (PV slider moved)', await page.textContent('#vPv') === '200',
     await page.textContent('#vPv'));
   await page.evaluate(() => window.GS2.applyPreset(window.GS2.presets[2])); await settle(250);
   const dunk = await k();
