@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GreenShift · Ниво 2 — Град</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body class="lvl2">
 <header class="topbar">
   <div class="brand"><span class="dot"></span>GreenShift</div>
-  <div class="level"><a class="lvlink" href="index.html">Ниво 1 · Дом</a> → <b>Ниво 2 · Град</b> → <a class="lvlink" href="level3.html">Ниво 3 · Държава</a></div>
+  <div class="level"><a class="lvlink" href="index.html">Ниво 1 · Дом</a> → <b>Ниво 2 · Град</b></div>
   <div class="topright">
     <button id="shareBtn" class="chip" aria-label="Копирай линк" title="Копирай линк">🔗</button>
     <button id="fullBtn" class="chip" aria-label="Режим за проектор" title="Режим за проектор">⛶</button>
@@ -140,7 +140,7 @@
       <div class="m"><span class="mlabel"><span data-k="land">Земя (ха)</span><button class="info" data-tip="landF" aria-label="i">i</button></span><span id="mLand" class="mval">—</span></div>
       <div class="m"><span class="mlabel"><span data-k="water">Вода (m³)</span><button class="info" data-tip="waterF" aria-label="i">i</button></span><span id="mWater" class="mval">—</span></div>
       <div class="m"><span class="mlabel"><span data-k="billHH">Сметка на домакинство</span><button class="info" data-tip="billHH" aria-label="i">i</button></span><span id="mBillHH" class="mval">—</span></div>
-      <div class="m"><span class="mlabel"><span data-k="cyc">Цикли / купен ток</span><button class="info" data-tip="cyc" aria-label="i">i</button></span><span id="mCyc" class="mval">—</span></div>
+      <div class="m"><span class="mlabel"><span data-k="cyc">Цикли / купен ток</span><button class="info" data-tip="cyc" aria-label="i">i</button></span><span id="mCyc" class="mval">—</span><span id="mCycSub" class="msub">—</span></div>
     </div>
     <div class="live" id="live">
       <span><span data-k="lDemand">Товар</span> <b id="lDem">0</b></span>
@@ -287,8 +287,8 @@
 </div>
 
 <div id="tip" class="tip" role="tooltip"></div>
-<script src="data.js?v=10"></script>
-<script src="icons.js?v=10"></script>
-<script src="city.js?v=17"></script>
+<script src="data.js?v=20"></script>
+<script src="icons.js?v=20"></script>
+<script src="city.js?v=20"></script>
 </body>
 </html>

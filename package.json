@@ -7,9 +7,11 @@
     "test": "node tests/run.mjs",
     "test:headed": "HEADED=1 node tests/run.mjs",
     "test:city": "node tests/city.mjs",
-    "test:all": "node tests/sim-core.test.mjs && node tests/run.mjs && node tests/city.mjs && node tests/level3.mjs",
+    "test:all": "node tests/sync-check.mjs && node tests/sim-core.test.mjs && node tests/run.mjs && node tests/city.mjs && node tests/level3.mjs",
     "test:core": "node tests/sim-core.test.mjs",
-    "test:l3": "node tests/level3.mjs"
+    "test:l3": "node tests/level3.mjs",
+    "sync": "node tests/sync-check.mjs --fix",
+    "sync:check": "node tests/sync-check.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.55.0"

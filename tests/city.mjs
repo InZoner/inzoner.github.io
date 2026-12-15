@@ -183,12 +183,26 @@ try {
   const idle = await k();
   ok('battery is idle by default (arbitrage is a discovery, not a default)', idle.cycN < 1,
     idle.cycN.toFixed(1) + ' cycles, ' + idle.arb.toFixed(0) + ' MWh bought');
+  ok('an idle battery says why it is idle', /излишък|surplus/.test(await page.textContent('#mCycSub')),
+    (await page.textContent('#mCycSub')).slice(0, 40));
   await setToggle('tArb', true);
   const withArb = await k();
   ok('turning arbitrage on buys cheap night power', withArb.arb > 500, withArb.arb.toFixed(0) + ' MWh');
   ok('…and the battery runs real cycles', withArb.cycN > 5, withArb.cycN.toFixed(1) + ' cycles');
   ok('…and visibly cuts system cost', withArb.cost < idle.cost - 1,
     `${idle.cost.toFixed(1)} → ${withArb.cost.toFixed(1)} €/MWh`);
+  /* the battery must be VISIBLE, not just counted */
+  const vis = await page.evaluate(() => {
+    const hrs = window.GS2.result.hours;
+    const i = hrs.findIndex(h => Math.abs(h.batt) > 1);
+    window.GS2.setHour(i);
+    return { i, label: document.getElementById('labBess').textContent,
+      busy: document.getElementById('bessG').classList.contains('busy'),
+      fill: Math.max(...[...document.querySelectorAll('#bessBoxes rect[id^=soc]')].map(r => +r.getAttribute('height'))) };
+  });
+  ok('battery animation shows state and fills', /%/.test(vis.label) && (vis.busy || vis.fill > 0),
+    JSON.stringify(vis));
+  ok('…and the containers pulse while it works', vis.busy, vis.label);
   await plantToggle('bessOn', false);
   const noBess = await k();
   ok('switching the battery off costs even more', noBess.cost > withArb.cost,

@@ -492,6 +492,11 @@ function renderMetrics(){
   $('#mWater').textContent=fmt(K.water,0)+' m³';
   $('#mBillHH').textContent=fmt(K.hhBill,1)+' €';
   $('#mCyc').textContent=fmt(K.cycles,1)+' / '+fmt(Math.round(K.arb))+' MWh';
+  const idle = state.bessOn && !state.arb && K.cycles < 1 && state.bessMWh > 0;
+  $('#mCycSub').textContent = idle
+    ? (lang==='bg' ? 'няма излишък — включи „нощен арбитраж“' : 'no surplus — switch on “night arbitrage”')
+    : (K.cycles>0 ? (lang==='bg'?'прави '+fmt(K.battThrough,0)+' MWh обмен':'turns '+fmt(K.battThrough,0)+' MWh') : '');
+  $('#mCycSub').style.color = idle ? '#ffb648' : 'var(--muted)';
   if(pin)renderCompare();
 }
 
@@ -619,6 +624,9 @@ function renderScene(k){
 
   // battery fill
   const socPct=clamp(h.soc/Math.max((state.bessOn?state.bessMWh*0.9:1),1),0,1);
+  const bessFlow = Math.abs(h.batt) > 0.5;
+  const bw = $('#bessG');
+  if(bw) bw.classList.toggle('busy', bessFlow);
   for(let i=0;i<6;i++){const r=document.getElementById('soc'+i);if(!r)continue;
     r.setAttribute('height',String(Math.max(0,44*socPct)));
     r.setAttribute('y',String(48-44*socPct));
@@ -646,7 +654,13 @@ function renderScene(k){
   setLab('labWind',h.wind,'MW');
   setLab('labCoal',h.coal,'MW');
   setLab('labGas',h.gas,'MW');
-  setLab('labBess',h.soc,'MWh');
+  const socPct2 = Math.round(clamp(h.soc / Math.max(state.bessOn?state.bessMWh*0.9:1,1),0,1)*100);
+  const bstate = !state.bessOn ? 'изкл'
+    : h.batt > 0.5 ? 'разрежда '+fmt(h.batt)+' MW'
+    : h.batt < -0.5 ? 'зарежда '+fmt(-h.batt)+' MW'
+    : socPct2===0 ? 'празна' : 'в покой';
+  setLab('labBess', socPct2, '%');
+  $('#labBess').textContent = socPct2+' % · '+bstate;
   setLab('labImp',h.imp,'MW');
 
   // live strip

@@ -42,6 +42,7 @@
     const island = cfg.gridMode === 'island';
     const impCap = island ? 0 : (cfg.importCap || 0);
     const bess = in_.storage || { soc: 0, cap: 0, power: 0 };
+    const fast = in_.battery || null;            // optional second, fast pool (grid battery)
     const prev = in_.prev || { gas: 0, coal: 0 };
     const ramps = cfg.ramps || { gas: 1e9, coal: 1e9 };
 
@@ -56,24 +57,36 @@
     /* night arbitrage: grid charging only, never islanded */
     let arb = 0;
     if (in_.arbitrage && !island && bess.cap > 0 && bess.soc < bess.cap * 0.92) {
-      arb = Math.max(0, Math.min(bess.power, (bess.cap - bess.soc) / 0.9, impCap * 0.6));
+      arb = Math.max(0, Math.min(bess.power, (bess.cap - bess.soc) / (bess.eff || 0.9), impCap * 0.6));
     }
 
     const g = { solar: in_.res.solar || 0, wind: in_.res.wind || 0, hydro: in_.res.hydro || 0,
-      gas, coal, batt: -arb, v2g: 0, imp: 0, arb, unserved: 0, curtail: 0 };
-    let soc = bess.soc + arb * 0.9;
+      gas, coal, batt: -arb, battF: 0, v2g: 0, imp: 0, arb, unserved: 0, curtail: 0 };
+    const effB = bess.eff || 0.9, effF = fast ? (fast.eff || 0.9) : 0.9;
+    let soc = bess.soc + arb * effB;
+    let socF = fast ? fast.soc : 0;
 
     let net = g.solar + g.wind + g.hydro + g.gas + g.coal - in_.demand;
 
     if (net > 0) {
-      const room = Math.min(bess.power, Math.max(0, (bess.cap - soc) / 0.9));
-      const ch = Math.max(0, Math.min(net, room));
-      soc += ch * 0.9; g.batt -= ch; g.curtail = net - ch;
+      let left = net;
+      if (fast) {                                    // fast battery absorbs first
+        const roomF = Math.min(fast.power, Math.max(0, (fast.cap - socF) / effF));
+        const chF = Math.max(0, Math.min(left, roomF));
+        socF += chF * effF; g.battF = -chF; left -= chF;
+      }
+      const room = Math.min(bess.power, Math.max(0, (bess.cap - soc) / effB));
+      const ch = Math.max(0, Math.min(left, room));
+      soc += ch * effB; g.batt -= ch; g.curtail = left - ch;
     } else {
       let def = -net;
+      if (arb === 0 && fast) {                       // fast battery answers first
+        const disF = Math.max(0, Math.min(def, fast.power, socF * effF));
+        socF -= disF / effF; g.battF = disF; def -= disF;
+      }
       if (arb === 0) {
-        const dis = Math.max(0, Math.min(def, bess.power, soc * 0.9));
-        soc -= dis / 0.9; g.batt += dis; def -= dis;
+        const dis = Math.max(0, Math.min(def, bess.power, soc * effB));
+        soc -= dis / effB; g.batt += dis; def -= dis;
       }
       if (in_.v2g && def > 0.01) { const v = Math.min(def, in_.v2g); g.v2g = v; def -= v; }
       if ((in_.thermal.gasMax || 0) > 0) {
@@ -86,16 +99,18 @@
       if (def > 0.001) g.unserved = def;
     }
     soc = clamp(soc, 0, bess.cap);
+    if (fast) socF = clamp(socF, 0, fast.cap);
 
     /* spinning reserve: ramp-limited thermal headroom, energy above a floor,
        import headroom only when interconnected */
     const thermRes = Math.min(Math.max(0, (in_.thermal.gasMax || 0) - g.gas), ramps.gas)
       + Math.min(Math.max(0, (in_.thermal.coalMax || 0) - g.coal), ramps.coal);
-    const battRes = Math.min(bess.power, Math.max(0, soc - bess.cap * 0.10) * 0.9);
+    const battRes = Math.min(bess.power, Math.max(0, soc - bess.cap * 0.10) * effB)
+      + (fast ? Math.min(fast.power, Math.max(0, socF - fast.cap * 0.10) * effF) : 0);
     const impRes = island ? 0 : Math.max(0, impCap - g.imp);
 
     return {
-      flows: g, soc,
+      flows: g, soc, socF,
       reserve: thermRes + battRes + impRes,
       reservePct: (thermRes + battRes + impRes) / Math.max(in_.demand, 1) * 100,
       next: { gas: g.gas, coal: g.coal },
@@ -130,7 +145,8 @@
       const f = h.flows || h;
       const supply = (f.solar || 0) + (f.wind || 0) + (f.hydro || 0) + (f.gas || 0) + (f.coal || 0)
         + (f.imp || 0) + (f.arb || 0) + (f.v2g || 0);
-      const bal = Math.abs(supply + (f.batt || 0) + (f.unserved || 0) - (f.curtail || 0) - h.demand);
+      const bal = Math.abs(supply + (f.batt || 0) + (f.battF || 0) + (f.unserved || 0)
+        - (f.curtail || 0) - (f.exp || 0) - h.demand);
       worstBal = Math.max(worstBal, bal);
       if (h.soc != null && opts.bessCap != null) worstSoc = Math.max(worstSoc, Math.max(0, h.soc - opts.bessCap, -h.soc));
     }

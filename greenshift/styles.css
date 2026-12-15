@@ -274,3 +274,40 @@ body.lvl3.present .timebar{display:block}
 .modaltable{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 4px}
 .modaltable th,.modaltable td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
 .modaltable th{color:#6f7d8c;font-weight:600;text-transform:uppercase;letter-spacing:.3px;font-size:10.5px}
+
+/* ============ target ergonomics & touch ============ */
+/* sliders: the track must respond to a horizontal touch drag, not only to a mouse */
+input[type=range]{height:34px;touch-action:none}
+input[type=range]::-webkit-slider-thumb{width:24px;height:24px}
+input[type=range]::-moz-range-thumb{width:24px;height:24px}
+/* the ⓘ was 17 px — a fingertip is ~44 px */
+.info{width:26px;height:26px;min-width:26px;min-height:26px;font-size:11px}
+.chip{min-height:36px}
+.seg button{min-height:38px}
+.pbtn.small{min-height:38px}
+.systog{min-height:46px}
+.presetbtn{min-height:38px}
+@media (pointer:coarse){
+  input[type=range]{height:46px}
+  input[type=range]::-webkit-slider-thumb{width:28px;height:28px}
+  .info{width:32px;height:32px;min-width:32px;min-height:32px;font-size:12px}
+  .chip{min-height:44px;min-width:44px}
+  .seg button{min-height:46px;font-size:13px}
+  .pbtn,.pbtn.small{min-height:46px}
+  .presetbtn{min-height:46px;font-size:12.5px}
+  .systog{min-height:56px}
+  .numgrid{gap:12px}
+}
+
+/* storage visibility (L2 containers + L3 bars/markers) */
+@keyframes bessPulse{0%,100%{opacity:.9}50%{opacity:.42}}
+#bessG.busy rect{animation:bessPulse 1.1s ease-in-out infinite}
+#bgMarkers circle.busy{animation:bessPulse 1s ease-in-out infinite}
+.socbars{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:7px;
+  font-size:10.5px;color:#93a1b0;background:rgba(10,16,22,.74);border:1px solid var(--line);
+  border-radius:9px;padding:7px 9px;min-width:148px}
+.socbar{display:flex;flex-direction:column;gap:3px}
+.socbar .track{height:6px;border-radius:3px;background:#1b2733;overflow:hidden}
+.socbar .fill{height:100%;transition:width .25s ease-out}
+.socbar b{color:#cfe0ec;font-variant-numeric:tabular-nums;font-weight:500}
+.socbars.busy{border-color:#1f5138}

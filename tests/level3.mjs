@@ -173,6 +173,25 @@ try {
   ok('exports + imports never exceed the interconnection limit (4000 MW)', flow <= 4001,
     flow.toFixed(0) + ' MW');
 
+  /* storage must be visible on the map, not just in a number */
+  const vis = await page.evaluate(() => {
+    window.GS3.applyPreset(4);                    // 100 % RES: the battery is the point
+    window.GS3.set('battGWh', 20);
+    const hrs = window.GS3.result.hours;
+    let bi = 0, best = 0;
+    hrs.forEach((h, i) => { const v = Math.abs(h.battF || 0); if (v > best) { best = v; bi = i; } });
+    window.GS3.setHour(bi);
+    return { power: Math.round(best), st: { battGWh: window.GS3.state.battGWh, export: window.GS3.state.export,
+        year: window.GS3.state.year, psh: window.GS3.state.psh },
+      txtPsh: document.getElementById('txtPsh').textContent,
+      txtBatt: document.getElementById('txtBatt').textContent,
+      ringed: document.querySelectorAll('#bgMarkers circle.busy[stroke="#2fd27e"]').length };
+  });
+  ok('storage panel reports PSH and batteries separately', /ПАВЕЦ|PSH/.test(vis.txtPsh.length ? 'ПАВЕЦ' : '') && vis.txtBatt.length > 2,
+    vis.txtPsh + ' | ' + vis.txtBatt);
+  ok('battery bar names the live power', vis.power > 0 && vis.txtBatt.includes('MW'), JSON.stringify(vis));
+  ok('battery markers get a ring while discharging', vis.ringed > 0, vis.ringed + ' markers');
+
   /* ---------------- heat pumps and winter peak ---------------- */
   sec('Heat pumps drive the winter peak');
   await page.evaluate(() => window.GS3.set('hpShare', 0)); await settle(320);

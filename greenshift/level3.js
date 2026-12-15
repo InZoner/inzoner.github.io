@@ -91,7 +91,7 @@ function coalStatus(st) {
 
 function simulate(st) {
   const solarMW = st.solarGW * 1000, coalCap = coalMW(st);
-  const battPower = Math.max(300, st.battGWh * 1000 / 2);
+  const battPower = Math.min(4000, Math.max(300, st.battGWh * 1000 / 2));   // реалистичен таван на мощността
   let socP = pshCapMWh(st) * 0.5, socB = battCapMWh(st) * 0.5;
   let prev = { gas: 0, coal: 0 }, prevNuc = nuclearAvail(st, 0).cap * 0.9;
   const hours = [];
@@ -393,8 +393,34 @@ function renderScene(k) {
     const solarCF = m.type === 'solar' ? clamp(h.solar / Math.max(state.solarGW * 1000, 1), 0, 1) : cf;
     m.el.setAttribute('r', String(m.base * (0.75 + 0.45 * (m.type === 'solar' ? solarCF : cf))));
     m.el.setAttribute('opacity', String(0.35 + 0.6 * (m.type === 'solar' ? solarCF : cf)));
+    if (m.type === 'battery') m.el.setAttribute('r', String(m.base * (0.9 + 0.35 * clamp(Math.abs(h.battF || 0) / 500, 0, 1))));
   });
   $$('#bgLinks path').forEach(p => p.setAttribute('opacity', h.imp > 50 ? '0.75' : '0.25'));
+  /* палс на батерийните маркери, когато реално работят */
+  Object.values(markerEls).forEach(m => {
+    if (m.type !== 'battery') return;
+    const busy = Math.abs(h.battF || 0) > 0.5;
+    m.el.classList.toggle('busy', busy);
+    m.el.setAttribute('stroke', busy ? '#2fd27e' : 'none');
+    m.el.setAttribute('stroke-width', busy ? '2.5' : '0');
+  });
+  /* SoC ленти: ПАВЕЦ и батерии поотделно */
+  const capP = pshCapMWh(state) || 1, capB = battCapMWh(state) || 1;
+  const pctP = clamp(h.soc / capP * 100, 0, 100), pctB = clamp((h.socB || 0) / capB * 100, 0, 100);
+  const word = (v, cap) => !cap ? '—' : v > 1 ? 'разрежда' : v < -1 ? 'зарежда' : 'в покой';
+  const stP = word(h.batt, state.psh ? capP : 0), stB = word(h.battF || 0, state.battGWh ? capB : 0);
+  $('#fillPsh').style.width = pctP.toFixed(0) + '%';
+  $('#fillPsh').style.background = h.batt > 1 ? '#2fd27e' : h.batt < -1 ? '#4a90d9' : '#3a5670';
+  $('#txtPsh').textContent = state.psh
+    ? (Math.abs(h.batt) > 1 ? stP + ' ' + fmt(Math.abs(h.batt)) + ' MW' : Math.round(pctP) + ' % · в покой')
+    : 'изкл.';
+  $('#fillBatt').style.width = pctB.toFixed(0) + '%';
+  $('#fillBatt').style.background = (h.battF || 0) > 1 ? '#2fd27e' : (h.battF || 0) < -1 ? '#4a90d9' : '#3a5670';
+  $('#txtBatt').textContent = state.battGWh
+    ? (Math.abs(h.battF || 0) > 1 ? stB + ' ' + fmt(Math.abs(h.battF)) + ' MW · ' + Math.round(pctB) + ' %'
+      : Math.round(pctB) + ' % · в покой')
+    : '0 GWh';
+  $('#socbars').classList.toggle('busy', Math.abs(h.batt) > 1 || Math.abs(h.battF || 0) > 1);
   $('#lDem').textContent = fmt(h.demand); $('#lNuc').textContent = fmt(h.nuclear);
   $('#lCoal').textContent = fmt(h.coal); $('#lGas').textContent = fmt(h.gas);
   $('#lHydro').textContent = fmt(h.hydro); $('#lPv').textContent = fmt(h.solar);
@@ -541,7 +567,11 @@ function boot() {
   $('#helpModal').addEventListener('click', e => { if (e.target.id === 'helpModal') $('#helpModal').hidden = true; });
   $$('.info,[data-tip]').forEach(b => {
     b.addEventListener('mouseenter', () => showTip(b)); b.addEventListener('mouseleave', hideTip);
-    if (b.classList.contains('info')) b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); showTip(b); });
+    if (b.classList.contains('info')) b.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (tipEl && tipEl.style.display === 'block' && tipEl.dataset.key === b.dataset.tip) { hideTip(); return; }
+      showTip(b); tipEl.dataset.key = b.dataset.tip;      // второ докосване затваря
+    });
   });
   renderCompare();
   window.GS3 = { simulate, state, kpis, refresh, presets: PRESETS, applyPreset,
