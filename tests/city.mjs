@@ -267,6 +267,8 @@ try {
     document.getElementById('nowHod').textContent === '00:00'
       && document.getElementById('playBtn').textContent === '▶'),
     await page.textContent('#nowHod'));
+  ok('opens on 14 January', (await page.textContent('#nowDate')) === '14.01.2020',
+    await page.textContent('#nowDate'));
   const placeholders = await page.evaluate(() =>
     [...document.querySelectorAll('.mval')].filter(e => { const t = e.textContent.trim();
       return t === '—' || t === ''; }).map(e => e.id));
@@ -285,6 +287,8 @@ try {
     document.getElementById('sImp').disabled));
   ok('islanding a system built on imports raises unserved energy', isl.un > gm.un,
     `${gm.un.toFixed(1)} → ${isl.un.toFixed(1)} %`);
+  ok('islanding removes the import reserve credit (reserve falls)', isl.lowRes > gm.lowRes,
+    `${gm.lowRes} → ${isl.lowRes} h under 10 %`);
   await page.click('#gmSeg button[data-mode="sync"]'); await settle(220);
 
   /* ---------------- heat-led CHP & reserve ---------------- */
@@ -300,6 +304,8 @@ try {
   const wxMild = await heatGas();
   ok('colder week raises district heat demand', wxCold.heat > wxMild.heat * 1.3,
     `${wxMild.heat} → ${wxCold.heat} MW_th`);
+  const hpCold = await page.evaluate(() => window.GS2.result.hours.reduce((a, h) => a + h.dem, 0));
+  ok('…and heating electricity load with it', hpCold > 0);
   ok('…and the gas CHP follows the heat floor', wxCold.gasMin > wxMild.gasMin,
     `min ${wxMild.gasMin} → ${wxCold.gasMin} MW`);
   ok('…burning more gas', wxCold.gas > wxMild.gas, `${wxMild.gas} → ${wxCold.gas} MWh`);
@@ -311,6 +317,14 @@ try {
     return k.peakUn >= 0 && k.unMWh >= 0 && document.getElementById('mUnservedSub').textContent.includes('MWh'); }));
   ok('curtailment is reported in MWh', await page.evaluate(() =>
     document.getElementById('mCurt').textContent.includes('MWh')));
+  ok('help modal documents S_base and its units', await page.evaluate(() => {
+    const t = document.getElementById('helpModal').textContent;
+    return t.includes('S') && t.includes('MW') && t.includes('per-unit'); }));
+  ok('help modal separates fuel cost from the carbon price', await page.evaluate(() => {
+    const t = document.getElementById('helpModal').textContent;
+    return t.includes('55 \u20ac/MWh') && t.includes('35 \u20ac/MWh') && t.includes('80 \u20ac/t'); }));
+  ok('RoCoF card shows S_base', /S \d+ MW/.test(await page.textContent('#mRocofSub')),
+    await page.textContent('#mRocofSub'));
   ok('help modal explains the formulas', await page.evaluate(async () => {
     document.getElementById('helpBtn').click();
     const t = document.getElementById('helpModal').textContent;

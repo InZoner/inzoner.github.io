@@ -23,7 +23,8 @@ const HP_KW_AT0=1.65;                        // средна ел. мощнос�
 const EV_NIGHT_KW=1.4, EV_DAY_KW=0.45, V2G_KW=0.8;
 
 const CO2={pv:45,wind:11,hydro:24,coal:1000,gas:400,imp:275,v2g:0};        // g/kWh
-const PRICE={pv:45,wind:60,hydro:55,coal:80,gas:90,imp:120,imp_off:60,v2g:40,un:2000}; // €/MWh
+const FUEL_GAS=55, FUEL_COAL=35;   // €/MWh_e гориво (без въглеродната цена)
+const PRICE={pv:45,wind:60,hydro:55,coal:FUEL_COAL,gas:FUEL_GAS,imp:120,imp_off:60,v2g:40,un:2000}; // €/MWh
 const CARBON_PRICE=80;                                                      // €/t
 const HEAT_BASE=14;          // MW_th при 0 °C (районна топлина за ~12 000 домакинства)
 const HEAT_RATIO=0.55;       // ел. мощност / топлинна мощност на CHP
@@ -35,7 +36,7 @@ const SHAPE=[0.70,0.66,0.63,0.62,0.64,0.70,0.80,0.92,0.97,0.93,0.88,0.84,
              0.82,0.82,0.85,0.90,1.00,1.05,1.02,0.95,0.90,0.85,0.79,0.74];
 const SHAPE_MEAN=SHAPE.reduce((a,b)=>a+b,0)/24;
 
-const WEEK_START=14*24;           // 14–20 January
+const WEEK_START=13*24;           // 14–20 January (0-based day 13 = 14 Jan)
 const WEEK_LEN=168;
 
 /* ---------- state ---------- */
@@ -153,15 +154,21 @@ function simulate(cfg){
     const cont=maxOf(g.gas,g.coal,g.hydro,(cfg.gfm&&cfg.bessOn?bessP:0),0.05*dem);
     const rocofI=clamp(cont*F0/(2*Math.max(Hloc,0.05)*Sbase),0,20);            // остров
     const rocofS=clamp(cont*F0/(2*(Hloc+H_GRID)*S_GRID),0,20);                 // свързана мрежа
-    const reserveMW=Math.max(0,cfg.chpMW-g.gas)+Math.max(0,cfg.coalMW-g.coal)
-                   +Math.min(bessP,soc*0.9)+Math.max(0,impCap-g.imp);
+    /* резерв: топлинен headroom ОГРАНИЧЕН от рампата, батерия — от енергия над минимума,
+       внос — само в свързана мрежа */
+    const thermRes=Math.min(Math.max(0,cfg.chpMW-g.gas),rampGas)
+                 +Math.min(Math.max(0,cfg.coalMW-g.coal),rampCoal);
+    const socusable=Math.max(0,soc-bessCap*0.10)*0.9;          // над 10 % минимум
+    const battRes=Math.min(bessP,socusable);
+    const impRes=island?0:Math.max(0,impCap-g.imp);
+    const reserveMW=thermRes+battRes+impRes;
     const resPct=reserveMW/Math.max(dem,1)*100;
     if(resPct<10) ag.lowResH++;
 
     /* --- отчетност --- */
     const served=dem-g.un;
     const em=(g.pv*CO2.pv+g.wind*CO2.wind+g.hydro*CO2.hydro+g.coal*CO2.coal+
-              g.gas*CO2.gas+g.imp*CO2.imp+g.arb*CO2.imp)/1000;
+              g.gas*CO2.gas+g.imp*CO2.imp+g.arb*CO2.imp);            // kg/h
     const cst=(g.pv*PRICE.pv+g.wind*PRICE.wind+g.hydro*PRICE.hydro+g.coal*PRICE.coal+
                g.gas*PRICE.gas+g.imp*PRICE.imp+g.arb*PRICE.imp_off+g.v2g*PRICE.v2g+g.un*PRICE.un)
               +em*CARBON_PRICE/1000+(cfg.syncon?served*2:0);
@@ -187,7 +194,7 @@ const maxOf=(...a)=>Math.max(...a);
 function kpis(r){
   const a=r.ag, M=WEEK_LEN;
   const unPct=a.un/Math.max(a.demand,1)*100;
-  const co2=a.co2kg*1000/Math.max(a.served,1);
+  const co2=a.co2kg/Math.max(a.served,1);
   const res=(a.pv+a.wind+a.hydro)/Math.max(a.served,1)*100;
   const cost=a.cost/Math.max(a.served,1);
   const curt=a.cur/Math.max(a.pv+a.wind+a.hydro,1)*100;
@@ -256,7 +263,8 @@ const TIPS={
   syncon:'Синхронен компенсатор: въртяща се маса без гориво. Добавя инерция (по-бавно падане на честотата) на цена ~2 €/MWh. Реална технология, която България използва.',
   gridMode:'Свързана мрежа: вносът до лимита е разрешен, а честотата се определя от голямата синхронна зона. Островен режим: вносът е физически 0 MW и честотата зависи само от местната инерция — виж колко бързо пада.',
   gfm:'Grid-forming инвертор на батерията: синтетична инерция ~1 s. Без него батерията само балансира енергия и НЕ помага на честотата.',
-  reserve:'Спининг резерв = свободната мощност на пуснатите централи + батерията + вноса. Под 10 % от товара значи, че при загуба на блок или рязък скок на ВЕИ няма с какво да се отговори.',
+  reserve:'Спининг резерв = min(свободна мощност, рампа) за газ и въглища + енергията в батерията над 10 % минимум (ограничена от инвертора) + свободен внос (само в свързана мрежа; при остров е 0). Под 10 % от товара е риск.',
+  chpFloor:'Газ CHP е топлинно-воден: минимумът му е max(40 % от мощността, топлинна нужда/0,55). Затова при Студена −5° върти по-високо, при Мека +4° по-ниско — виж „Газ“ в live лентата.',
   preset0:'60 MW въглища · 60 MW газ · 60 MWp PV · внос ≤ 80 MW · свързана мрежа. Мръсна, но сигурна изходна точка.',
   preset1:'0 MW въглища · 150 MWp PV · 100 MW вятър · 200 MWh батерия · синхронен компенсатор · свързана мрежа. Въглеродът пада наполовина.',
   preset2:'Дункелфлауте: слънце 45 %, вятър 60 %, −5 °C, 50 % термопомпи. Газът върши тежката работа.',
@@ -298,7 +306,8 @@ const TIPS={
   syncon:'Synchronous condenser: spinning mass with no fuel. Adds inertia (frequency falls slower) at ~2 €/MWh. A real technology Bulgaria uses.',
   gridMode:'Interconnected: imports up to the cap; frequency is set by the large synchronous area. Islanded: imports are physically 0 MW and frequency depends only on local inertia.',
   gfm:'Grid-forming battery inverter: ~1 s synthetic inertia. Without it the battery only shifts energy and does NOT help frequency.',
-  reserve:'Spinning reserve = headroom of online units + battery + import. Below 10 % of load there is nothing left to answer a trip or a renewable ramp.',
+  reserve:'Spinning reserve = min(headroom, hourly ramp) for gas and coal + battery energy above a 10 % floor (inverter-limited) + free imports (interconnected only; 0 when islanded). Below 10 % of load is a risk.',
+  chpFloor:'Gas CHP is heat-led: its floor is max(40 % of rating, heat demand/0.55). Cold −5° runs it higher, Mild +4° lower — watch the Gas badge in the live strip.',
   preset0:'60 MW coal · 60 MW gas · 60 MWp PV · imports ≤ 80 MW · interconnected. Dirty but secure starting point.',
   preset1:'0 MW coal · 150 MWp PV · 100 MW wind · 200 MWh battery · synchronous condenser · interconnected. Carbon halves.',
   preset2:'Dunkelflaute: solar 45 %, wind 60 %, −5 °C, 50 % heat pumps. Gas does the heavy lifting.',
@@ -470,7 +479,7 @@ function renderMetrics(){
   $('#mRocof').style.color=K.island
     ? (K.maxRocof>5?'#ff6b6e':(K.maxRocof>2.5?'#ffb648':'#3ddc84'))
     : (K.maxRocof>0.5?'#ffb648':'#3ddc84');
-  $('#mRocofSub').textContent=K.island?'остров • H '+fmt(K.inertia,1)+' s':'мрежа • H '+fmt(K.inertia,1)+' s';
+  $('#mRocofSub').textContent=(K.island?'остров':'мрежа')+' • H '+fmt(K.inertia,1)+' s • S '+fmt(K.Sbase,0)+' MW';
   $('#mInertia').textContent=fmt(K.inertia,1)+' s';
   $('#mReserve').textContent=fmt(K.lowResH?100-K.lowResH/168*100:100,0)+' %';
   $('#mReserve').style.color=K.lowResH>84?'#ff6b6e':(K.lowResH>24?'#ffb648':'#3ddc84');

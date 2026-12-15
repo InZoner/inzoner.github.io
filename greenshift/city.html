@@ -172,7 +172,7 @@
       <label class="ctrl" data-tip="pvMW"><span>PV <b id="vPv">60</b> MWp</span><input id="sPv" type="range" min="0" max="300" step="5" value="60"></label>
       <label class="ctrl" data-tip="windMW"><span>Вятър <b id="vWind">40</b> MW</span><input id="sWind" type="range" min="0" max="300" step="5" value="40"></label>
       <label class="ctrl" data-tip="hydroMW"><span>Хидро <b id="vHydro">8</b> MW</span><input id="sHydro" type="range" min="0" max="30" step="1" value="8"></label>
-      <label class="ctrl" data-tip="chpMW"><span>Газ CHP <b id="vChp">60</b> MW</span><input id="sChp" type="range" min="0" max="120" step="5" value="60"></label>
+      <label class="ctrl" data-tip="chpFloor"><span>Газ CHP <b id="vChp">60</b> MW</span><input id="sChp" type="range" min="0" max="120" step="5" value="60"></label>
       <label class="ctrl" data-tip="coalMW"><span>Въглища <b id="vCoal">0</b> MW</span><input id="sCoal" type="range" min="0" max="80" step="5" value="0"></label>
       <label class="ctrl" data-tip="bessMWh"><span>Батерия <b id="vBess">120</b> MWh</span><input id="sBess" type="range" min="0" max="400" step="10" value="120"></label>
       <label class="ctrl" data-tip="importCap"><span>Внос до <b id="vImp">80</b> MW</span><input id="sImp" type="range" min="0" max="150" step="5" value="80"></label>
@@ -267,10 +267,15 @@
       <h3>Формули</h3>
       <ul>
         <li><b>Недостиг (MWh)</b> = Σ(товар − доставено); пикът е max на часовия недостиг.</li>
-        <li><b>RoCoF (остров)</b> = ΔP · 50 / (2 · H · S<sub>base</sub>), H = (3·хидро + 5·газ + 6·въглища)/S<sub>base</sub> + 1,2 (синхронен компенсатор) + 1,0 (grid-forming батерия).</li>
+        <li><b>RoCoF (остров)</b> = ΔP · 50 / (2 · H · S<sub>base</sub>).</li>
+        <li><b>S<sub>base</sub></b> = пиковият часов товар за седмицата в <b>MW</b> при текущия профил (типично 100–115 MW). ΔP е в същите MW, така че ΔP/S<sub>base</sub> е чисто per-unit; H е в секунди. Стойността се вижда до KPI „Честота“ (S = … MW).</li>
+        <li><b>H</b> = (3·хидро + 5·газ + 6·въглища)/S<sub>base</sub> + 1,2 (синхронен компенсатор) + 1,0 (grid-forming батерия), в секунди.</li>
         <li><b>RoCoF (мрежа)</b> = ΔP · 50 / (2 · (H + 3,0) · 9000) — инерцията и мощността на националната система.</li>
         <li><b>CO₂ интензитет</b> = Σ(MWh × g/kWh) / доставени MWh; газ 400, въглища 1000, внос 275, слънце 45, вятър 11, хидро 24.</li>
-        <li><b>Цена</b> = гориво + CO₂ × 80 €/t + внос 120 €/MWh (нощен 60) + недостиг 2000 €/MWh.</li>
+        <li><b>Цена</b> = гориво + CO₂ × 80 €/t + внос + недостиг + синхронен компенсатор.</li>
+        <li><b>Гориво (без въглерод)</b>: газ CHP <b>55 €/MWh</b> (≈3 €/GJ при КПД 55 %), въглища <b>35 €/MWh</b> (≈38 % КПД).</li>
+        <li><b>Въглеродна цена</b>: газ 400 g/kWh → +32 €/MWh; въглища 1000 g/kWh → +80 €/MWh, при 80 €/t.</li>
+        <li>Внос: 120 €/MWh дневен, 60 €/MWh нощен (арбитраж); недостиг 2000 €/MWh; синхронен компенсатор 2 €/MWh.</li>
         <li><b>PM2.5</b> = 2,2 × средни въглищни MW + 0,35 × средни газови MW (вносът не замърсява града).</li>
         <li><b>Земя</b> = 1,8 ha/MWp PV + 1,2 ha/MW вятър. <b>Вода</b> = 1,8 m³/MWh въглища + 0,7 газ.</li>
         <li><b>Спининг резерв</b> = свободна мощност + батерия + внос; под 10 % от товара е риск.</li>
@@ -284,6 +289,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=10"></script>
 <script src="icons.js?v=10"></script>
-<script src="city.js?v=16"></script>
+<script src="city.js?v=17"></script>
 </body>
 </html>
