@@ -6,7 +6,7 @@
 <title>GreenShift · Ниво 2 — Град</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="tokens.css?v=3">
-<link rel="stylesheet" href="styles.css?v=28">
+<link rel="stylesheet" href="styles.css?v=29">
 <style>
 .co2box{margin-top:var(--s-3);padding-top:var(--s-2);border-top:1px solid var(--c-rule)}
 .co2head{font-size:var(--fs-2);font-weight:var(--fw-strong);color:var(--c-ink)}
@@ -35,19 +35,33 @@
 
 <main class="wrap">
   <section class="scene cityscene haskey" aria-label="Град в разрез">
-    <svg id="citySvg" viewBox="0 0 900 500" preserveAspectRatio="xMidYMid meet">
+    <svg id="citySvg" viewBox="0 0 900 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Град с ВЕЦ, соларен парк, въглищна и газова централа, батерии, вятърни турбини и мрежа">
+      <!-- D1 illustration: orthographic side elevation, one 1–1.5 u ink line, energy-icons glyph badges,
+           gradient bodies, ground-shadow ellipses, night tint with lit windows above it; no filters. -->
       <defs>
         <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
           <stop id="skyTop" offset="0" stop-color="#12243c"/><stop id="skyBot" offset="1" stop-color="#37536f"/>
         </linearGradient>
         <linearGradient id="groundG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#18251c"/><stop offset="1" stop-color="#0d1510"/>
+          <stop offset="0" stop-color="#2c4130"/><stop offset="1" stop-color="#16231a"/>
         </linearGradient>
         <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#2a5d80"/><stop offset="1" stop-color="#123448"/>
+          <stop offset="0" stop-color="#3a7296"/><stop offset="1" stop-color="#173c52"/>
         </linearGradient>
         <radialGradient id="sunG"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#ffb648" stop-opacity="0"/></radialGradient>
-        <symbol id="i-coal" viewBox="0 0 24 24"><path d="M4 20V9l5-3v14M9 6l5 3v11M14 9h5v11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M18 6c1.5-1 2-2.5 1.5-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+        <radialGradient id="shadowC"><stop offset="0" stop-color="#05080a" stop-opacity=".6"/><stop offset=".7" stop-color="#05080a" stop-opacity=".2"/><stop offset="1" stop-color="#05080a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="concreteG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9b5ab"/><stop offset="1" stop-color="#858177"/></linearGradient>
+        <linearGradient id="hallG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d6670"/><stop offset="1" stop-color="#3d454e"/></linearGradient>
+        <linearGradient id="towerG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9ccc8"/><stop offset=".55" stop-color="#a3a7a3"/><stop offset="1" stop-color="#7a7f7c"/></linearGradient>
+        <linearGradient id="stackG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d2d4d0"/><stop offset="1" stop-color="#8b8f8c"/></linearGradient>
+        <linearGradient id="mastC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eef2f5"/><stop offset=".6" stop-color="#c3ccd4"/><stop offset="1" stop-color="#8d98a3"/></linearGradient>
+        <linearGradient id="bladeC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e3e9ee"/><stop offset="1" stop-color="#a9b5c0"/></linearGradient>
+        <radialGradient id="spinC" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#97a3ae"/></radialGradient>
+        <linearGradient id="contG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf0"/><stop offset="1" stop-color="#b9c2ca"/></linearGradient>
+        <linearGradient id="bldA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b4b5b"/><stop offset="1" stop-color="#2a3744"/></linearGradient>
+        <linearGradient id="bldB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a5560"/><stop offset="1" stop-color="#333c46"/></linearGradient>
+        <linearGradient id="bldC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a5248"/><stop offset="1" stop-color="#3e3832"/></linearGradient>
+        <linearGradient id="pvSheenC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <symbol id="i-hydro" viewBox="0 0 24 24"><path d="M3 9h18M3 9v11h4l3-5h4l3 5h4V9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 9V5h2v4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
         <symbol id="i-gas" viewBox="0 0 24 24"><path d="M12 3c3 3.5 4.5 6 4.5 8.5a4.5 4.5 0 1 1-9 0C7.5 9 9 6.5 12 3z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
         <symbol id="i-grid" viewBox="0 0 24 24"><path d="M12 2v20M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
@@ -57,77 +71,119 @@
       <circle id="sun" cx="140" cy="90" r="46" fill="url(#sunG)" opacity="0"/>
       <g id="stars" opacity="0"></g>
 
-      <!-- ridge line -->
-      <path d="M0 322 L120 286 L240 312 L360 276 L470 306 L600 272 L720 300 L830 282 L900 306 L900 500 L0 500 Z" fill="#101a18" opacity="0.85"/>
-      <rect y="330" width="900" height="170" fill="url(#groundG)"/>
-      <rect y="404" width="900" height="96" fill="url(#waterG)" opacity="0.55"/>
+      <!-- distance: translucent mountain ridges (tinted by the sky), the turbines stand on the near one -->
+      <path d="M0 300 L70 270 L130 284 L210 250 L290 278 L360 262 L450 286 L540 252 L640 276 L720 246 L800 266 L900 250 V430 H0Z" fill="#1c2f3c" opacity=".55"/>
+      <path d="M0 340 C80 326 150 318 240 330 S420 352 520 330 S640 300 720 300 S850 318 900 312 V430 H0Z" fill="#1b2c22" opacity=".85"/>
 
-      <!-- ============ solar farm (left) ============ -->
-      <g id="solarFarm" transform="translate(24,300)">
+      <!-- wind turbines on the ridge (built in city.js: tapered towers, tapered blades, inertia rotors) -->
+      <g id="turbines"></g>
+
+      <!-- ground plane + river -->
+      <rect y="426" width="900" height="74" fill="url(#groundG)"/>
+      <path d="M0 426 H900" stroke="#4d6b49" stroke-width="1.2" opacity=".8"/>
+      <path d="M0 474 C120 468 220 480 340 474 S560 466 680 476 S840 478 900 470 V500 H0Z" fill="url(#waterG)" opacity=".75"/>
+      <path d="M20 482 h40 M140 478 h56 M300 484 h30 M460 474 h48 M640 482 h36 M780 480 h44" stroke="#9cc6df" stroke-width="1" stroke-linecap="round" opacity=".35"/>
+
+      <!-- ground shadows -->
+      <g>
+        <ellipse cx="60" cy="429" rx="62" ry="5" fill="url(#shadowC)"/>
+        <ellipse cx="200" cy="429" rx="100" ry="5" fill="url(#shadowC)"/>
+        <ellipse cx="352" cy="429" rx="64" ry="5" fill="url(#shadowC)"/>
+        <ellipse cx="452" cy="429" rx="40" ry="4" fill="url(#shadowC)"/>
+        <ellipse cx="522" cy="429" rx="26" ry="3" fill="url(#shadowC)"/>
+        <ellipse cx="752" cy="430" rx="160" ry="6" fill="url(#shadowC)"/>
+        <ellipse cx="694" cy="498" rx="140" ry="5" fill="url(#shadowC)"/>
+      </g>
+
+      <!-- ============ small hydro: reservoir, gravity dam, powerhouse (left) ============ -->
+      <g id="hydroG">
+        <path d="M0 356 C 14 352, 26 352, 40 356 L 40 426 L 0 426 Z" fill="url(#waterG)"/>
+        <path d="M0 360 H40" stroke="#a9d0e6" stroke-width="1" opacity=".5"/>
+        <path d="M36 350 L48 350 L70 426 L36 426 Z" fill="url(#concreteG)" stroke="#4f4c46" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M34 348 H52" stroke="#5f5b54" stroke-width="3" stroke-linecap="round"/>
+        <path d="M42 366 L 60 400 M44 384 L 64 416" stroke="#77736a" stroke-width="1" opacity=".6"/>
+        <rect id="hydroFlow" x="49" y="362" width="5" height="62" rx="2" fill="#8fc3e0" opacity=".75" transform="rotate(-16 51 393)"/>
+        <rect x="68" y="398" width="34" height="28" fill="url(#hallG)" stroke="#2c3238" stroke-width="1.2"/>
+        <path d="M66 398 H104" stroke="#2c3238" stroke-width="2.4" stroke-linecap="round"/>
+        <circle id="hydroWheel" cx="85" cy="413" r="7" fill="#273038" stroke="#b9d6e6" stroke-width="1.4"/>
+        <path d="M100 426 C 108 440, 118 456, 130 474" stroke="#6fa8c9" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/>
+        <use href="#i-pine-tree" x="4" y="330" width="26" height="26" color="#2c4a37"/>
+      </g>
+
+      <!-- ============ solar farm: three staggered rows of tilted tables ============ -->
+      <g id="solarFarm" transform="translate(112,0)">
         <g id="solRows"></g>
       </g>
 
-      <!-- ============ hydro (far left, behind) ============ -->
-      <g id="hydroG" transform="translate(0,0)">
-        <path d="M0 360 L0 500 L96 500 L96 396 L150 372 L150 360 Z" fill="#243b2e"/>
-        <path d="M96 396 L96 430 Q116 438 128 424 L150 404 L150 372 Z" fill="#2f4f3c"/>
-        <rect x="104" y="404" width="14" height="30" fill="#8fb3c9" opacity="0.75" id="hydroFlow"/>
-        <circle cx="128" cy="424" r="10" fill="none" stroke="#cfe6f2" stroke-width="2.5" id="hydroWheel"/>
-      </g>
-
-      <!-- ============ coal plant ============ -->
-      <g id="coalPlant" transform="translate(170,0)">
-        <rect x="0" y="352" width="86" height="76" fill="#2a2a2e" stroke="#4a4a52" stroke-width="1"/>
-        <rect x="18" y="300" width="18" height="128" fill="#3a3a40"/>
-        <ellipse cx="27" cy="300" rx="9" ry="3" fill="#4d4d55"/>
+      <!-- ============ coal plant: boiler house, conveyor, banded chimney, cooling tower ============ -->
+      <g id="coalPlant" transform="translate(310,0)">
+        <path d="M58 426 C 62 404, 62 382, 56 360 L 96 360 C 90 382, 90 404, 94 426 Z" fill="url(#towerG)" stroke="#55595a" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M56 360 H96" stroke="#55595a" stroke-width="2" stroke-linecap="round"/>
+        <path d="M60 418 H92 M60 410 H91" stroke="#6f7472" stroke-width=".8" opacity=".6"/>
+        <rect x="-6" y="368" width="58" height="58" fill="url(#hallG)" stroke="#2c3238" stroke-width="1.2"/>
+        <path d="M-6 368 L 4 360 L 4 368 L 14 360 L 14 368 L 24 360 L 24 368 L 34 360 L 34 368 L 44 360 L 44 368 L 52 362 L 52 368" fill="#4b545d" stroke="#2c3238" stroke-width="1" stroke-linejoin="round"/>
+        <g fill="#d8b866" opacity=".22" class="plantwin"><rect x="0" y="378" width="8" height="5"/><rect x="12" y="378" width="8" height="5"/><rect x="36" y="378" width="8" height="5"/><rect x="0" y="390" width="8" height="5"/><rect x="36" y="390" width="8" height="5"/></g>
+        <path d="M-20 426 L 4 372" stroke="#6b737b" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M-20 426 L 4 372" stroke="#2c3238" stroke-width="1" stroke-dasharray="2 3"/>
+        <path d="M20 426 L 22 300 H 32 L 34 426 Z" fill="url(#stackG)" stroke="#55595a" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M22.2 306 H31.8 M22.4 318 H31.6" stroke="#b3443a" stroke-width="5"/>
+        <ellipse cx="27" cy="300" rx="5" ry="1.6" fill="#2a2d2c"/>
+        <use href="#i-coal" x="28" y="404" width="18" height="18" color="#c9d1d8"/>
         <g id="coalSmoke"></g>
-        <text x="43" y="390" font-size="11" fill="#9aa4ae" text-anchor="middle" data-k="coalTag">ВЪГЛИЩА</text>
       </g>
 
-      <!-- ============ gas CHP ============ -->
-      <g id="gasPlant" transform="translate(282,0)">
-        <rect x="0" y="364" width="66" height="64" fill="#243038" stroke="#3b4d58" stroke-width="1"/>
-        <rect x="26" y="330" width="13" height="98" fill="#2f3f48"/>
+      <!-- ============ gas CHP: turbine hall, heat-recovery boiler, stack ============ -->
+      <g id="gasPlant" transform="translate(420,0)">
+        <rect x="0" y="384" width="46" height="42" fill="url(#hallG)" stroke="#2c3238" stroke-width="1.2"/>
+        <path d="M-2 384 H48" stroke="#2c3238" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M6 394 h12 M6 399 h12 M6 404 h12 M6 409 h12" stroke="#8b96a0" stroke-width="1" stroke-linecap="round"/>
+        <use href="#i-gas-turbine" x="24" y="394" width="18" height="18" color="#c9d1d8"/>
+        <rect x="46" y="370" width="18" height="56" fill="#6b747c" stroke="#2c3238" stroke-width="1.2"/>
+        <path d="M26 426 L 27 330 H 38 L 39 426 Z" fill="url(#stackG)" stroke="#55595a" stroke-width="1.2" stroke-linejoin="round"/>
+        <ellipse cx="32.5" cy="330" rx="5.5" ry="1.6" fill="#2a2d2c"/>
+        <path d="M48 360 C 58 360, 60 370, 60 376" stroke="#9aa3ab" stroke-width="2.4" fill="none"/>
         <g id="gasSmoke"></g>
-        <text x="33" y="392" font-size="10" fill="#8fa3b0" text-anchor="middle" data-k="gasTag">ГАЗ</text>
       </g>
 
-      <!-- ============ power line to the city ============ -->
-      <g id="pylonG" transform="translate(392,0)">
-        <path d="M20 428 L38 300 M56 428 L38 300 M26 372 L50 372 M30 344 L46 344" stroke="#5c6a74" stroke-width="2.5" fill="none"/>
-        <path d="M0 306 Q28 322 60 306" stroke="#4a5560" stroke-width="1.5" fill="none"/>
+      <!-- ============ substation + lattice pylon carrying the line to the city ============ -->
+      <g id="pylonG" transform="translate(500,0)">
+        <path d="M8 426 L 18 318 H 26 L 36 426" stroke="#8a96a0" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        <path d="M2 334 H42 M6 352 H38" stroke="#8a96a0" stroke-width="2" stroke-linecap="round"/>
+        <path d="M18 334 L 29 352 M26 334 L 15 352 M15 352 L 33 388 M29 352 L 11 388 M11 388 L 36 426 M33 388 L 8 426 M11 388 H33" stroke="#a7b1bb" stroke-width=".9"/>
+        <path d="M4 334 v6 M40 334 v6" stroke="#cdd5dc" stroke-width="1.6"/>
       </g>
-      <path id="importWire" d="M450 306 Q560 330 660 352" stroke="#7a6bb5" stroke-width="2" fill="none" opacity="0.5"/>
+      <path d="M-20 346 C 0 352, 20 352, 40 342 C 120 300, 300 318, 504 340" stroke="#47525d" stroke-width="1.2" fill="none" opacity=".7"/>
+      <path id="importWire" d="M540 340 Q 590 352 640 372" stroke="#7a6bb5" stroke-width="1.6" fill="none" opacity="0.6"/>
       <g id="importParticles"></g>
 
-      <!-- ============ BESS containers ============ -->
-      <g id="bessG" transform="translate(470,356)">
+      <!-- ============ city skyline (right): blocks are built in city.js ============ -->
+      <g id="cityG" transform="translate(600,0)">
+        <g id="buildings"></g>
+      </g>
+
+      <!-- ============ BESS: six containers in the foreground (SoC fill = live state of charge) ============ -->
+      <g id="bessG" transform="translate(562,444)">
         <g id="bessBoxes"></g>
       </g>
 
-      <!-- ============ city skyline (right) ============ -->
-      <g id="cityG" transform="translate(560,0)">
-        <g id="buildings"></g>
-        <g id="windows"></g>
-      </g>
-
-      <!-- ============ wind turbines (right, on ridge) ============ -->
-      <g id="turbines"></g>
-
-      <!-- live labels -->
-      <g id="labels" font-size="10.5" fill="#c9d4de">
-        <text id="labSolar" x="34" y="318">0 MW</text>
-        <text id="labWind" x="700" y="248">0 MW</text>
-        <text id="labCoal" x="196" y="292">0 MW</text>
-        <text id="labGas" x="316" y="322">0 MW</text>
-        <text id="labBess" x="470" y="470">0 MWh</text>
-        <text id="labImp" x="560" y="330">0 MW</text>
-      </g>
+      <!-- night: the world dims; lit windows, smoke and energy flows stay above the tint -->
+      <rect id="nightTint" width="900" height="500" fill="#050b18" opacity="0" pointer-events="none"/>
+      <g transform="translate(600,0)"><g id="windows"></g></g>
     </svg>
+    <div class="slabels" aria-live="off">
+      <span class="slabel tag" data-k="coalTag" data-x="323" data-y="421" data-pri="1">ВЪГЛИЩА</span>
+      <span class="slabel tag" data-k="gasTag" data-x="443" data-y="421" data-pri="1">ГАЗ</span>
+      <span class="slabel" id="labSolar" data-x="206" data-y="384" data-pri="3">0 MW</span>
+      <span class="slabel" id="labWind" data-x="728" data-y="58" data-pri="3">0 MW</span>
+      <span class="slabel" id="labCoal" data-x="337" data-y="290" data-pri="3">0 MW</span>
+      <span class="slabel" id="labGas" data-x="452" data-y="322" data-pri="3">0 MW</span>
+      <span class="slabel" id="labBess" data-x="694" data-y="438" data-pri="2">0 MWh</span>
+      <span class="slabel" id="labImp" data-x="590" data-y="338" data-pri="2">0 MW</span>
+    </div>
     <div class="mapkey" id="cityKey" role="note" aria-label="Легенда на сцената">
       <div class="row"><span><i style="background:var(--d-batt)"></i><span data-k="keyBatt">Батерия: височина = заряд, %</span></span>
         <span><i class="dot" style="background:#a98ff0"></i><span data-k="keyImp">Внос: точки = поток, MW</span></span></div>
-      <div class="row enc"><span><i style="background:#5a6b7a"></i><span data-k="keyOff">сиво число = 0 MW</span></span>
+      <div class="row enc"><span><i style="background:var(--c-ink-3)"></i><span data-k="keyOff">сиво число = 0 MW</span></span>
         <span><i style="background:var(--st-warn)"></i><span data-k="keyWarn">заряд &lt; 15 %</span></span>
         <span><i style="background:var(--st-crit)"></i><span data-k="keyCrit">изтощена &lt; 2 %</span></span></div>
     </div>
@@ -287,7 +343,7 @@
 
 </div><!-- /desk -->
 
-<footer class="src">Данни: PVGIS (JRC/ЕС) 2005–2016 по час · CO₂ газ 400 g/kWh, въглища 1000 g/kWh, внос 275 g/kWh · въглеродна цена 80 €/t CO₂ · 100 000 жители, зимна седмица · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md).</span></footer>
+<footer class="src">Данни: PVGIS (JRC/ЕС) 2005–2016 по час · CO₂ газ 400 g/kWh, въглища 1000 g/kWh, внос 275 g/kWh · въглеродна цена 80 €/t CO₂ · 100 000 жители, зимна седмица · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md). Икони: It-s-Sam/energy-icons — MIT (icons-LICENSE.txt).</span></footer>
 
 <div id="helpModal" class="modal" hidden>
   <div class="modalbg"></div>
@@ -322,10 +378,10 @@
 
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=20"></script>
-<script src="icons.js?v=20"></script>
-<script src="ui-common.js?v=2"></script>
+<script src="icons.js?v=21"></script>
+<script src="ui-common.js?v=3"></script>
 <script src="motion.js?v=2"></script>
-<script src="city.js?v=29"></script>
+<script src="city.js?v=30"></script>
 <script src="learn-goals.js?v=1"></script>
 </body>
 </html>

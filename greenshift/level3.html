@@ -6,7 +6,7 @@
 <title>GreenShift · Ниво 3 — Държава</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="tokens.css?v=3">
-<link rel="stylesheet" href="styles.css?v=28">
+<link rel="stylesheet" href="styles.css?v=29">
 <style>
 .runbtns{display:flex;gap:var(--s-2);margin:var(--s-2) 0}
 .runwrap{overflow-x:auto}
@@ -33,20 +33,39 @@
 
 <main class="wrap">
   <section class="scene bgscene haskey" aria-label="Карта на България">
-    <svg id="bgSvg" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid meet">
+    <svg id="bgSvg" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Карта на България с електроцентрали и междусистемни връзки">
+      <!-- D1: one projection (the map), depth from a cast shadow of the country, a relief gradient and
+           lens-shaded capacity discs; energy-icons glyphs (16 u) mark the large plants. No filters. -->
       <defs>
         <linearGradient id="bgSea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#0d1a24"/><stop offset="1" stop-color="#0a1218"/>
+          <stop offset="0" stop-color="#0e1c27"/><stop offset="1" stop-color="#0a131a"/>
         </linearGradient>
-        <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/>
-          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <linearGradient id="bgLand" x1="0" y1="0" x2=".35" y2="1">
+          <stop offset="0" stop-color="#22343c"/><stop offset=".6" stop-color="#1a2a31"/><stop offset="1" stop-color="#142128"/>
+        </linearGradient>
+        <radialGradient id="bgSeaGlow" cx="1" cy=".55" r=".55"><stop offset="0" stop-color="#1b3a4e" stop-opacity=".9"/><stop offset="1" stop-color="#1b3a4e" stop-opacity="0"/></radialGradient>
+        <radialGradient id="mk-nuclear" cx=".38" cy=".35"><stop offset="0" stop-color="#cbbcff"/><stop offset="1" stop-color="#7c5cff"/></radialGradient>
+        <radialGradient id="mk-coal" cx=".38" cy=".35"><stop offset="0" stop-color="#d4d8de"/><stop offset="1" stop-color="#7d838c"/></radialGradient>
+        <radialGradient id="mk-hydro" cx=".38" cy=".35"><stop offset="0" stop-color="#a9cdf2"/><stop offset="1" stop-color="#4a90d9"/></radialGradient>
+        <radialGradient id="mk-solar" cx=".38" cy=".35"><stop offset="0" stop-color="#fff0c2"/><stop offset="1" stop-color="#f2c04e"/></radialGradient>
+        <radialGradient id="mk-wind" cx=".38" cy=".35"><stop offset="0" stop-color="#b7f1ec"/><stop offset="1" stop-color="#3fbfb6"/></radialGradient>
+        <radialGradient id="mk-battery" cx=".38" cy=".35"><stop offset="0" stop-color="#a6f0c8"/><stop offset="1" stop-color="#26b86c"/></radialGradient>
       </defs>
       <rect width="900" height="520" fill="url(#bgSea)"/>
-      <path id="bgOutline" fill="#16232b" stroke="#3d5a6a" stroke-width="1.6"/>
+      <rect width="900" height="520" fill="url(#bgSeaGlow)"/>
+      <g stroke="#2a3e4a" stroke-width=".6" opacity=".45" fill="none">
+        <path d="M0 104 H900 M0 208 H900 M0 312 H900 M0 416 H900 M150 0 V520 M300 0 V520 M450 0 V520 M600 0 V520 M750 0 V520"/>
+      </g>
+      <path id="bgOutlineShadow" class="bgOutlineCopy" transform="translate(5,8)" fill="#03070a" opacity=".55"/>
+      <path id="bgOutline" fill="url(#bgLand)" stroke="#5b7f90" stroke-width="1.6" stroke-linejoin="round"/>
+      <path id="bgOutlineHi" class="bgOutlineCopy" fill="none" stroke="#8fb3c3" stroke-width=".6" opacity=".35" transform="translate(-1,-1)"/>
+      <g id="bgShadows" fill="#020507" opacity=".5"></g>
       <g id="bgMarkers"></g>
-      <g id="bgLabels" font-size="9.5" fill="#c9d4de"></g>
+      <g id="bgGlyphs" pointer-events="none"></g>
+      <g id="bgLabels"></g>
       <g id="bgLinks" stroke="#7a6bb5" stroke-width="1.4" fill="none" opacity="0.35"></g>
     </svg>
+    <div class="slabels" aria-live="off"></div>
     <div class="socbars" id="socbars">
       <div class="socbar"><span data-k="pshSoc">ПАВЕЦ</span>
         <div class="track"><div class="fill" id="fillPsh" style="width:0%;background:#4a90d9"></div></div>
@@ -193,7 +212,7 @@
 
 </div><!-- /desk -->
 
-<footer class="src" id="src">Данни: Ember/lowcarbonpower 2025 · Wikipedia (АЕЦ, ВЕЦ, солар, вятър) · GlobalData/GEM (въглища) · PVGIS (слънце/вятър по час) · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md).</span></footer>
+<footer class="src" id="src">Данни: Ember/lowcarbonpower 2025 · Wikipedia (АЕЦ, ВЕЦ, солар, вятър) · GlobalData/GEM (въглища) · PVGIS (слънце/вятър по час) · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md). Икони: It-s-Sam/energy-icons — MIT (icons-LICENSE.txt).</span></footer>
 
 <div id="helpModal" class="modal" hidden>
   <div class="modalbg"></div>
@@ -208,10 +227,10 @@
 <script src="data-bg.js?v=20"></script>
 <script src="map-bg.js?v=20"></script>
 <script src="sim-core.js?v=23"></script>
-<script src="icons.js?v=20"></script>
-<script src="ui-common.js?v=2"></script>
+<script src="icons.js?v=21"></script>
+<script src="ui-common.js?v=3"></script>
 <script src="motion.js?v=2"></script>
-<script src="level3.js?v=28"></script>
+<script src="level3.js?v=29"></script>
 <script src="learn-goals.js?v=1"></script>
 </body>
 </html>

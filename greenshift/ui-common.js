@@ -45,22 +45,97 @@
   const MON = { bg: ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'],
     en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
   const SEASON = { bg: ['зима', 'пролет', 'лято', 'есен'], en: ['winter', 'spring', 'summer', 'autumn'] };
-  /* A1: scene labels live inside viewBox-scaled illustrations, so their rendered size shrinks with the
-     canvas. Grow each label toward the 12 px floor (rendered = font-size x CTM scale), capped at 1.6x
-     its drawn size so it never swamps the drawing; re-fit on resize. Presentation only. */
-  function fitSceneText() {
-    document.querySelectorAll('.scene svg text').forEach(t => {
-      if (!t.dataset.fs0) t.dataset.fs0 = String(parseFloat(getComputedStyle(t).fontSize) || 12);
-      const base = +t.dataset.fs0, m = t.getScreenCTM(); if (!m || !m.a) return;
-      const want = 12.4 / Math.abs(m.a);
-      const fs = want > base ? Math.min(want, base * 1.6) : base;
-      t.style.fontSize = fs.toFixed(2) + 'px';
-    });
+  /* D1: icon sprite (It-s-Sam/energy-icons, MIT) is injected once for every page, before page scripts run. */
+  if (window.ICONS_HTML && document.body && !document.getElementById('i-house')) {
+    const d = document.createElement('div'); d.innerHTML = window.ICONS_HTML;   // safe: vendored static sprite (icons.js), no user input
+    document.body.insertBefore(d.firstChild, document.body.firstChild);
   }
-  let fitT = 0;
-  addEventListener('load', fitSceneText);
-  addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitSceneText, 150); });
-  window.GSSceneText = { fit: fitSceneText };
+
+  /* D1: scene labels are HTML, not SVG <text>. The illustrations are viewBox-scaled, so SVG text shrank to
+     6.6–9 px on a phone. Each label is a <span class="slabel" data-x data-y data-anchor> inside a
+     .slabels layer laid over the drawing; its anchor is the same view-box coordinate the <text> had,
+     mapped through the SVG's screen CTM. Type size comes from CSS (never below 11 px), so it does not
+     scale with the canvas. Layout = measure all -> greedy collision avoidance (priority order, then
+     vertical / horizontal nudges, clamped to the scene and kept off the clock / key / SoC overlays) ->
+     write all transforms. Re-run on text change (MutationObserver), resize and font load.
+     Page code keeps writing textContent / dataset.st to the same ids; colour = style.color. */
+  const layers = new Map();          // scene -> {layer, svg}
+  let rafId = 0;
+  function layerFor(scene) {
+    let L = layers.get(scene); if (L) return L.layer;
+    let layer = scene.querySelector(':scope > .slabels');
+    if (!layer) { layer = document.createElement('div'); layer.className = 'slabels'; scene.appendChild(layer); }
+    const svg = scene.querySelector(':scope > svg');
+    layers.set(scene, { layer, svg });
+    new MutationObserver(schedule).observe(layer, { childList: true, characterData: true, subtree: true });
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(scene);
+    return layer;
+  }
+  function add(scene, o) {
+    if (typeof scene === 'string') scene = document.querySelector(scene);
+    const s = document.createElement('span');
+    s.className = 'slabel' + (o.cls ? ' ' + o.cls : '');
+    if (o.id) s.id = o.id;
+    s.dataset.x = o.x; s.dataset.y = o.y; s.dataset.anchor = o.anchor || 'middle';
+    if (o.pri != null) s.dataset.pri = o.pri;
+    if (o.color) s.style.color = o.color;
+    s.textContent = o.text || '';
+    layerFor(scene).appendChild(s); schedule(); return s;
+  }
+  function schedule() { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; layoutAll(); }); }
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  function layoutScene(scene, { layer, svg }) {
+    const spans = [...layer.children].filter(s => s.classList.contains('slabel'));
+    if (!spans.length || !svg) return;
+    const m = svg.getScreenCTM(), sr = scene.getBoundingClientRect(), vr = svg.getBoundingClientRect();
+    if (!m || !sr.width) return;
+    const W = sr.width, H = Math.min(sr.height, vr.bottom - sr.top);
+    // pass 1: read everything (no writes in between -> one layout)
+    const obst = [...scene.querySelectorAll(':scope > .simclock, :scope > .socbars, :scope > .mapkey')]
+      .filter(e => getComputedStyle(e).position === 'absolute' && e.getClientRects().length)
+      .map(e => { const r = e.getBoundingClientRect(); return { x: r.left - sr.left - 2, y: r.top - sr.top - 2, w: r.width + 4, h: r.height + 4 }; });
+    const items = spans.map((s, i) => {
+      const x = +s.dataset.x, y = +s.dataset.y;
+      const px = m.a * x + m.c * y + m.e - sr.left, py = m.b * x + m.d * y + m.f - sr.top;
+      const w = s.offsetWidth, h = s.offsetHeight, a = s.dataset.anchor;
+      const x0 = a === 'start' ? px : a === 'end' ? px - w : px - w / 2;
+      return { s, i, w, h, x0, y0: py - h * 0.72, pri: +(s.dataset.pri || 0), hidden: !s.textContent.trim() };
+    });
+    // pass 2: place, highest priority first
+    const placed = obst.slice(), out = [];
+    items.slice().sort((p, q) => q.pri - p.pri || p.i - q.i).forEach(it => {
+      if (it.hidden) { out.push([it, it.x0, it.y0, 0]); return; }
+      const g = it.h + 2, cands = [];
+      for (const dy of [0, -1, 1, -2, 2, -3, 3]) for (const dx of [0, -0.6, 0.6, -1.1, 1.1])
+        cands.push([it.x0 + dx * it.w, it.y0 + dy * g, Math.abs(dy) * 2 + Math.abs(dx)]);
+      let best = null;
+      for (const [cx, cy, cost] of cands) {
+        const b = { x: Math.max(2, Math.min(cx, W - it.w - 2)), y: Math.max(2, Math.min(cy, H - it.h - 2)), w: it.w, h: it.h };
+        let ov = 0; for (const p of placed) if (hit(b, p)) ov += Math.min(b.x + b.w, p.x + p.w) - Math.max(b.x, p.x);
+        const score = ov * 100 + cost;
+        if (!best || score < best.score) best = { b, score, ov };
+        if (ov === 0) break;
+      }
+      placed.push(best.b); out.push([it, best.b.x, best.b.y, best.ov]);
+    });
+    // pass 3: write
+    for (const [it, x, y, ov] of out) {
+      const t = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      if (it.s.style.transform !== t) it.s.style.transform = t;
+      it.s.classList.toggle('collide', ov > 0);
+    }
+  }
+  function layoutAll() { layers.forEach((v, scene) => { if (scene.isConnected) layoutScene(scene, v); }); }
+  /* adopt labels that are already in the page markup (index / city) */
+  function adopt() {
+    document.querySelectorAll('.scene > .slabels').forEach(l => layerFor(l.parentElement));
+    schedule();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', adopt); else adopt();
+  addEventListener('load', schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  window.GSSceneLabels = { add, layout: layoutAll, schedule };
+  window.GSSceneText = { fit: layoutAll };   // A1 name kept for callers
   window.GSClock = {
     /* h = hour of day, d = day of month, mo = month 0..11 — all taken from the simulation's own hour index */
     set(h, d, mo, lang) {

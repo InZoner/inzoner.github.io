@@ -6,7 +6,7 @@
 <title>GreenShift · Ниво 1 — Дом</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="tokens.css?v=3">
-<link rel="stylesheet" href="styles.css?v=28">
+<link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
 <header class="topbar">
@@ -23,181 +23,315 @@
 
 <main class="wrap">
   <section class="scene" aria-label="Разрез на дома">
-    <svg id="sceneSvg" viewBox="0 0 900 540" preserveAspectRatio="xMidYMid meet">
+    <svg id="sceneSvg" viewBox="0 0 900 540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Къща с термопомпа, соларни панели, вятърна турбина, батерия и електромобил">
+      <!-- D1 illustration: one projection (orthographic front elevation + a cutaway into the living room),
+           one line language (1.5 u ink outlines + energy-icons glyphs at native 48 u = 2 u stroke),
+           depth from gradients, ground-shadow ellipses and a night tint; no filters anywhere. -->
       <defs>
         <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#3f7fc4"/><stop offset="0.7" stop-color="#8fb8e6"/><stop offset="1" stop-color="#cfe0f2"/>
+          <stop offset="0" stop-color="#3c78b8"/><stop offset="0.62" stop-color="#8db6e0"/><stop offset="1" stop-color="#d7e6f2"/>
         </linearGradient>
         <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#08101f"/><stop offset="1" stop-color="#16233d"/>
+          <stop offset="0" stop-color="#060c19"/><stop offset="1" stop-color="#18264a"/>
         </linearGradient>
         <linearGradient id="skyDusk" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#12224a"/><stop offset="0.6" stop-color="#7a4a63"/><stop offset="1" stop-color="#e08a5a"/>
-        </linearGradient>
-        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#f7fafc"/><stop offset="1" stop-color="#dbe4ec"/>
-        </linearGradient>
-        <linearGradient id="wallSide" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#cfdae4"/><stop offset="1" stop-color="#aebccb"/>
-        </linearGradient>
-        <linearGradient id="roofG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#c4654c"/><stop offset="1" stop-color="#8e3d2b"/>
-        </linearGradient>
-        <linearGradient id="groundG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#6a5136"/><stop offset="1" stop-color="#3a2c1b"/>
-        </linearGradient>
-        <linearGradient id="pvG" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#274b74"/><stop offset="1" stop-color="#16304c"/>
+          <stop offset="0" stop-color="#14244c"/><stop offset="0.6" stop-color="#7c4c64"/><stop offset="1" stop-color="#e5925e"/>
         </linearGradient>
         <radialGradient id="dotGlow"><stop offset="0" stop-color="currentColor" stop-opacity="1"/><stop offset="55%" stop-color="currentColor" stop-opacity=".55"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></radialGradient>
         <radialGradient id="windGlowG"><stop offset="0" stop-color="#7ff0dc" stop-opacity=".55"/><stop offset="1" stop-color="#7ff0dc" stop-opacity="0"/></radialGradient>
         <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".85"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
-        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.28"/>
-        </filter>
-        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>
-        <filter id="softshadow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="6"/>
-        </filter>
+        <radialGradient id="shadowG"><stop offset="0" stop-color="#0b0806" stop-opacity=".55"/><stop offset=".7" stop-color="#0b0806" stop-opacity=".18"/><stop offset="1" stop-color="#0b0806" stop-opacity="0"/></radialGradient>
+        <radialGradient id="lampPool" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ffd58a" stop-opacity=".9"/><stop offset=".55" stop-color="#ffb85c" stop-opacity=".28"/><stop offset="1" stop-color="#ffb85c" stop-opacity="0"/></radialGradient>
+        <linearGradient id="cloudG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+        <linearGradient id="soilTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4330"/><stop offset="1" stop-color="#47352a"/></linearGradient>
+        <linearGradient id="soilMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b5440"/><stop offset="1" stop-color="#55432f"/></linearGradient>
+        <linearGradient id="soilDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3f36"/><stop offset="1" stop-color="#2c2620"/></linearGradient>
+        <linearGradient id="grassG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb35a"/><stop offset="1" stop-color="#5f7f3c"/></linearGradient>
+        <linearGradient id="roofG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a4a36"/><stop offset="1" stop-color="#6e2f22"/></linearGradient>
+        <linearGradient id="wallG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4efe6"/><stop offset="1" stop-color="#ddd3c3"/></linearGradient>
+        <linearGradient id="soffitG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4a3a" stop-opacity=".45"/><stop offset="1" stop-color="#5b4a3a" stop-opacity="0"/></linearGradient>
+        <linearGradient id="interiorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9cbb2"/><stop offset="1" stop-color="#bfae92"/></linearGradient>
+        <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b7451"/><stop offset="1" stop-color="#6f5139"/></linearGradient>
+        <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe3f1"/><stop offset=".55" stop-color="#7fa3c0"/><stop offset="1" stop-color="#4f7392"/></linearGradient>
+        <linearGradient id="litG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a0"/><stop offset="1" stop-color="#f2a94e"/></linearGradient>
+        <linearGradient id="plinthG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d8a84"/><stop offset="1" stop-color="#5d5a55"/></linearGradient>
+        <linearGradient id="brickG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a65a43"/><stop offset="1" stop-color="#7b3d2d"/></linearGradient>
+        <linearGradient id="pvG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b5582"/><stop offset="1" stop-color="#16304c"/></linearGradient>
+        <linearGradient id="pvSheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="hpCase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset="1" stop-color="#c3cad1"/></linearGradient>
+        <radialGradient id="fanWell"><stop offset="0" stop-color="#3a444d"/><stop offset="1" stop-color="#1b2228"/></radialGradient>
+        <linearGradient id="battCase" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3f5f7"/><stop offset="1" stop-color="#cdd4db"/></linearGradient>
+        <linearGradient id="mastG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e3e8ed"/><stop offset=".6" stop-color="#b8c1ca"/><stop offset="1" stop-color="#8e99a5"/></linearGradient>
+        <linearGradient id="bladeG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4eaef"/><stop offset="1" stop-color="#aab6c1"/></linearGradient>
+        <radialGradient id="spinnerG" cx=".35" cy=".35"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa6b2"/></radialGradient>
+        <linearGradient id="carBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f97bd"/><stop offset=".55" stop-color="#3e6488"/><stop offset="1" stop-color="#263f58"/></linearGradient>
+        <linearGradient id="carGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a2a3a"/><stop offset=".5" stop-color="#4c6f8f"/><stop offset="1" stop-color="#1c2c3c"/></linearGradient>
+        <radialGradient id="rimG" cx=".4" cy=".35"><stop offset="0" stop-color="#e9eef2"/><stop offset="1" stop-color="#7d8994"/></radialGradient>
+        <linearGradient id="postG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9edf0"/><stop offset="1" stop-color="#aab3bc"/></linearGradient>
+        <linearGradient id="caseDeep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f261f"/><stop offset=".5" stop-color="#3c3129"/><stop offset="1" stop-color="#2f261f"/></linearGradient>
       </defs>
 
-      <rect id="sky" x="0" y="0" width="900" height="352" fill="url(#skyDay)"/>
+      <!-- sky (fill is switched by the simulation: day / dusk / night) -->
+      <rect id="sky" x="0" y="0" width="900" height="356" fill="url(#skyDay)"/>
       <circle id="sunGlowC" cx="450" cy="120" r="96" fill="url(#sunGlow)"/>
       <circle id="sun" cx="450" cy="120" r="26" fill="#ffe27a"/>
       <g id="stars" opacity="0"></g>
-      <g opacity="0.13" fill="#ffffff">
-        <ellipse cx="300" cy="70" rx="48" ry="16"/><ellipse cx="345" cy="60" rx="32" ry="13"/>
-        <ellipse cx="620" cy="58" rx="42" ry="14"/><ellipse cx="664" cy="50" rx="26" ry="11"/>
+      <g fill="url(#cloudG)" opacity=".7">
+        <path d="M232 92c4-14 22-20 34-12 6-12 26-14 34-2 14-2 24 8 22 20H226c-6 0-6-6 6-6z"/>
+        <path d="M600 66c3-11 18-16 28-9 6-10 22-11 28-1 12-1 20 7 18 16H596c-5 0-4-6 4-6z"/>
+        <path d="M706 118c2-8 13-11 20-6 4-7 16-8 20-1 8 0 14 5 13 11h-56c-4 0-3-4 3-4z" opacity=".7"/>
       </g>
 
-      <rect x="0" y="352" width="900" height="188" fill="url(#groundG)"/>
-      <rect x="0" y="352" width="900" height="3" fill="#7d9a55"/>
-      <rect x="0" y="352" width="900" height="62" fill="#5b4632" opacity="0.55"/>
-      <path d="M0 414 H900" stroke="#3a2c1b" stroke-width="2" opacity="0.6"/>
-      <text id="groundTempTxt" x="252" y="516" fill="#d8c8ab" font-size="13" font-family="ui-monospace,monospace">10.0 °C</text>
-
-      <g id="boreholes" stroke="#c99a63" stroke-width="3" fill="none" stroke-linecap="round">
-        <path d="M244 352 L244 470 Q251 482 258 470 L258 352"/>
-        <path d="M272 352 L272 470 Q279 482 286 470 L286 352"/>
+      <!-- distance: two translucent ridges, so the sky colour (day/dusk/night) tints them -->
+      <path d="M0 288 C70 270 120 262 190 276 S320 300 400 284 S560 254 650 270 S800 296 900 276 V356 H0Z" fill="#2c4a5e" opacity=".32"/>
+      <path d="M0 318 C90 300 170 306 250 318 S420 336 520 322 S700 300 780 312 S870 326 900 320 V356 H0Z" fill="#2f5240" opacity=".5"/>
+      <g color="#2b4a39" opacity=".75">
+        <use href="#i-pine-tree" x="36" y="282" width="44" height="44"/>
+        <use href="#i-pine-tree" x="64" y="292" width="36" height="36"/>
+        <use href="#i-tree" x="712" y="286" width="44" height="44"/>
+        <use href="#i-pine-tree" x="752" y="292" width="38" height="38"/>
       </g>
 
-      <g id="hpUnit" filter="url(#soft)">
-        <rect x="230" y="266" width="68" height="64" rx="9" fill="#333f4a" stroke="#5b6b7a" stroke-width="2"/>
-        <g stroke="#7d8e9d" stroke-width="1.4">
-          <path d="M238 274 V322 M244 274 V322 M250 274 V322 M256 274 V322"/>
+      <!-- ground: cut-away strata (topsoil / clay / bedrock) -->
+      <rect x="0" y="352" width="900" height="24" fill="url(#soilTop)"/>
+      <path d="M0 376 C120 372 220 380 340 376 S600 370 720 378 S860 376 900 374 V440 H0Z" fill="url(#soilMid)"/>
+      <path d="M0 440 C140 436 260 446 420 440 S700 434 900 442 V540 H0Z" fill="url(#soilDeep)"/>
+      <g fill="#7a6656" opacity=".35">
+        <path d="M70 462c6-4 16-3 18 2s-6 7-12 6-10-4-6-8z"/><path d="M402 492c5-3 13-2 14 2s-5 5-10 5-8-3-4-7z"/>
+        <path d="M612 470c7-4 18-3 20 2s-7 8-14 7-11-5-6-9z"/><path d="M820 500c5-3 13-2 14 2s-5 5-10 5-8-3-4-7z"/>
+        <path d="M160 408c4-2 10-2 11 1s-4 4-8 4-6-2-3-5z"/><path d="M700 404c4-2 10-2 11 1s-4 4-8 4-6-2-3-5z"/>
+      </g>
+      <path d="M0 376 C120 372 220 380 340 376 S600 370 720 378 S860 376 900 374" fill="none" stroke="#2a2018" stroke-width="1" opacity=".5"/>
+      <path d="M0 440 C140 436 260 446 420 440 S700 434 900 442" fill="none" stroke="#1d1712" stroke-width="1" opacity=".6"/>
+      <rect x="0" y="349" width="900" height="6" fill="url(#grassG)"/>
+      <path d="M0 349 H900" stroke="#a9c977" stroke-width="1" opacity=".6"/>
+
+      <!-- ground-source loop: two cased boreholes, warm leg (to the pump) / cool leg (return) -->
+      <g id="boreholes">
+        <rect x="241" y="356" width="18" height="140" rx="3" fill="url(#caseDeep)" stroke="#1f1813" stroke-width="1"/>
+        <rect x="273" y="356" width="18" height="140" rx="3" fill="url(#caseDeep)" stroke="#1f1813" stroke-width="1"/>
+        <g fill="none" stroke-linecap="round" stroke-width="2.6">
+          <path d="M246 362 V484 a4 4 0 0 0 8 0 V362" stroke="#c98a52"/>
+          <path d="M278 362 V484 a4 4 0 0 0 8 0 V362" stroke="#c98a52"/>
+          <path d="M254 362 V484" stroke="#7fb0d6"/><path d="M286 362 V484" stroke="#7fb0d6"/>
         </g>
-        <circle id="hpFan" cx="284" cy="298" r="17" fill="#141b22" stroke="#6b7d8c" stroke-width="2"/>
-        <g id="hpBlades" stroke="#4f6273" stroke-width="2" stroke-linecap="round">
-          <path d="M284 288 L284 308 M274 298 L294 298"/>
-        </g>
-        <rect x="238" y="330" width="8" height="8" fill="#222c34"/><rect x="282" y="330" width="8" height="8" fill="#222c34"/>
-      </g>
-      <text id="hpCop" x="264" y="348" text-anchor="middle" fill="#7fe0a8" font-size="12" font-family="ui-monospace,monospace">COP —</text>
-      <g id="hpOffIcon" opacity="0">
-        <rect x="234" y="272" width="60" height="50" rx="8" fill="#2a3238" stroke="#5a666f" stroke-width="2" stroke-dasharray="4 4"/>
-        <use href="#i-boiler" x="246" y="283" width="36" height="36" color="#d8b25a"/>
+        <path d="M246 362 Q246 357 251 357 H262 M278 362 Q278 357 273 357 H266" fill="none" stroke="#c98a52" stroke-width="2.6" stroke-linecap="round"/>
+        <g stroke="#9a8a7c" stroke-width="1" opacity=".55"><path d="M262 400h-4M262 440h-4M262 480h-4"/></g>
       </g>
 
-      <circle id="windHalo" cx="150" cy="215" r="46" fill="url(#windGlowG)" opacity="0"/>
+      <!-- shadows on the ground (one soft ellipse under every standing object) -->
+      <ellipse cx="466" cy="355" rx="168" ry="9" fill="url(#shadowG)"/>
+      <ellipse cx="272" cy="353" rx="48" ry="6" fill="url(#shadowG)"/>
+      <ellipse cx="150" cy="353" rx="26" ry="4" fill="url(#shadowG)"/>
+      <ellipse cx="714" cy="354" rx="82" ry="6" fill="url(#shadowG)"/>
+      <ellipse cx="620" cy="353" rx="14" ry="3" fill="url(#shadowG)"/>
+      <ellipse cx="840" cy="354" rx="46" ry="5" fill="url(#shadowG)"/>
+
+      <!-- grid: lattice pylon with insulator strings and a sagging service drop to the house -->
+      <g id="pylon" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <g stroke="#8c97a3" stroke-width="2.2">
+          <path d="M812 352 L832 150 L848 150 L868 352"/>
+          <path d="M792 176 H888 M800 214 H880"/>
+        </g>
+        <g stroke="#a7b1bb" stroke-width="1.1">
+          <path d="M832 150 L840 134 L848 150"/>
+          <path d="M829 176 L851 214 M851 176 L829 214 M826 214 L856 262 M854 214 L824 262 M822 262 L862 312 M858 262 L818 312 M818 312 L866 352 M862 312 L814 352"/>
+          <path d="M824 262 H856 M819 312 H861"/>
+        </g>
+        <g stroke="#cdd5dc" stroke-width="2"><path d="M796 176v10 M884 176v10 M806 214v10 M874 214v10"/></g>
+        <path d="M884 186 C 892 192, 898 194, 904 196 M874 224 C 886 232, 896 236, 904 238" stroke="#4e5966" stroke-width="1.4"/>
+      </g>
+      <path d="M600 254 C 680 248, 760 222, 796 186" fill="none" stroke="#3f4a56" stroke-width="1.6"/>
+
+      <!-- wind turbine: tapered mast, nacelle, spinner and three tapered blades (rotor pivots on the hub) -->
+      <circle id="windHalo" cx="150" cy="172" r="70" fill="url(#windGlowG)" opacity="0"/>
       <g id="windUnit">
-        <rect x="146" y="215" width="8" height="137" fill="#8b97a4"/>
-        <rect x="138" y="344" width="24" height="8" rx="2" fill="#6f7b88"/>
-        <circle cx="150" cy="215" r="7" fill="#c9d2db" stroke="#6f7b88" stroke-width="1.5"/>
-        <g id="windBlades" stroke="#e8eef4" stroke-width="3" stroke-linecap="round" fill="none">
-          <path d="M150 215 L150 160"/><path d="M150 215 L198 242"/><path d="M150 215 L102 242"/>
+        <path d="M144 352 L147.4 180 H152.6 L156 352 Z" fill="url(#mastG)" stroke="#5f6b77" stroke-width="1"/>
+        <rect x="137" y="346" width="26" height="7" rx="2" fill="url(#plinthG)" stroke="#4b4944" stroke-width="1"/>
+        <circle cx="150" cy="172" r="11" fill="#cfd7de" stroke="#5f6b77" stroke-width="1.2"/>
+        <g id="windBlades">
+          <path d="M146 166 C144.2 146 145.2 124 148.8 104 L150.6 103 C154 122 157 146 155.2 166 Z" fill="url(#bladeG)" stroke="#6c7884" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M146 166 C144.2 146 145.2 124 148.8 104 L150.6 103 C154 122 157 146 155.2 166 Z" fill="url(#bladeG)" stroke="#6c7884" stroke-width="1" stroke-linejoin="round" transform="rotate(120 150 172)"/>
+          <path d="M146 166 C144.2 146 145.2 124 148.8 104 L150.6 103 C154 122 157 146 155.2 166 Z" fill="url(#bladeG)" stroke="#6c7884" stroke-width="1" stroke-linejoin="round" transform="rotate(240 150 172)"/>
+          <circle cx="150" cy="172" r="7" fill="url(#spinnerG)" stroke="#6c7884" stroke-width="1"/>
         </g>
-        <circle cx="150" cy="215" r="3" fill="#8b97a4"/>
-      </g>
-      <text id="windTxt" x="150" y="374" text-anchor="middle" fill="#9fd8e8" font-size="12" font-family="ui-monospace,monospace">0 kW</text>
-
-      <g fill="#1a1207" opacity="0.30" filter="url(#softshadow)">
-        <ellipse cx="466" cy="353" rx="142" ry="11"/><ellipse cx="264" cy="352" rx="42" ry="7"/>
-        <ellipse cx="639" cy="352" rx="27" ry="6"/><ellipse cx="702" cy="373" rx="92" ry="9"/>
-        <ellipse cx="150" cy="353" rx="26" ry="6"/>
       </g>
 
-      <g filter="url(#soft)">
-        <polygon points="530,230 600,205 600,323 530,348" fill="url(#wallSide)" stroke="#9aa9b8" stroke-width="1.5"/>
-        <rect x="330" y="232" width="200" height="118" fill="url(#wallG)" stroke="#c3ccd6" stroke-width="1.5"/>
-        <polygon points="302,236 455,140 608,236" fill="url(#roofG)" stroke="#7a3423" stroke-width="2"/>
-        <polygon points="455,140 608,236 601,245 309,245 302,236" fill="#7a3423" opacity="0.38"/>
-        <polygon points="455,140 608,236 455,236" fill="#000" opacity="0.07"/>
-        <g transform="translate(3,7)" opacity="0.22" fill="#000">
-          <polygon points="486,180 508,167 529,190 507,203"/>
-          <polygon points="516,197 538,184 559,207 537,220"/>
-          <polygon points="546,214 568,201 589,224 567,237"/>
+      <!-- heat pump outdoor unit on its pad (fan hub fixed at 284,298: the page rotates #hpBlades there) -->
+      <g id="hpUnit">
+        <rect x="232" y="342" width="84" height="8" rx="1.5" fill="url(#plinthG)" stroke="#4b4944" stroke-width="1"/>
+        <path d="M242 334v8 M306 334v8" stroke="#4b545c" stroke-width="3" stroke-linecap="round"/>
+        <rect x="236" y="262" width="76" height="74" rx="5" fill="url(#hpCase)" stroke="#55606a" stroke-width="1.5"/>
+        <rect x="236" y="262" width="76" height="6" rx="3" fill="#ffffff" opacity=".55"/>
+        <g stroke="#8b96a0" stroke-width="1.1" stroke-linecap="round"><path d="M242 300h12M242 306h12M242 312h12M242 318h12M242 324h12"/></g>
+        <use href="#i-heat-pump-air" x="240" y="272" width="18" height="18" color="#55606a"/>
+        <circle cx="284" cy="298" r="23" fill="url(#fanWell)" stroke="#55606a" stroke-width="1.5"/>
+        <g id="hpBlades" fill="#6d7a86">
+          <path d="M284 298 C 280 290 282 280 290 278 C 292 286 290 294 284 298Z"/>
+          <path d="M284 298 C 280 290 282 280 290 278 C 292 286 290 294 284 298Z" transform="rotate(90 284 298)"/>
+          <path d="M284 298 C 280 290 282 280 290 278 C 292 286 290 294 284 298Z" transform="rotate(180 284 298)"/>
+          <path d="M284 298 C 280 290 282 280 290 278 C 292 286 290 294 284 298Z" transform="rotate(270 284 298)"/>
         </g>
+        <g fill="none" stroke="#c7ced4" stroke-width="1" opacity=".7"><circle cx="284" cy="298" r="21"/><circle cx="284" cy="298" r="14"/><path d="M263 298h42M284 277v42"/></g>
+        <circle cx="284" cy="298" r="3.5" fill="#c7ced4" stroke="#55606a" stroke-width="1"/>
+        <path d="M262 336 V350 M270 336 V350" stroke="#c98a52" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <g id="hpOffIcon" opacity="0">
+        <rect x="236" y="262" width="76" height="74" rx="5" fill="#2a3238" fill-opacity=".55" stroke="#8c979f" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <use href="#i-boiler" x="250" y="275" width="48" height="48" color="#e2bd62"/>
+      </g>
+
+      <!-- the house: front elevation with a cut-away into the living room -->
+      <g id="house">
+        <!-- chimney (behind the roof edge) -->
+        <rect x="370" y="150" width="18" height="60" fill="url(#brickG)" stroke="#4a2219" stroke-width="1.2"/>
+        <path d="M370 164h18M370 178h18M370 192h18M379 150v14M375 164v14M383 178v14" stroke="#5a2c20" stroke-width=".8" opacity=".7"/>
+        <rect x="366" y="145" width="26" height="6" rx="1" fill="#5a5753" stroke="#33312e" stroke-width="1"/>
+        <!-- hipped roof, tile courses, gutter -->
+        <path d="M312 242 L410 150 H522 L620 242 Z" fill="url(#roofG)" stroke="#3e1a12" stroke-width="1.5" stroke-linejoin="round"/>
+        <clipPath id="roofClip"><path d="M312 242 L410 150 H522 L620 242 Z"/></clipPath>
+        <g clip-path="url(#roofClip)" stroke="#4d2117" stroke-width="1" opacity=".55">
+          <path d="M300 161H630M300 172H630M300 183H630M300 194H630M300 205H630M300 216H630M300 227H630M300 238H630"/>
+        </g>
+        <path d="M410 150 L312 242 M522 150 L620 242" stroke="#c0705a" stroke-width="1.2" opacity=".55"/>
+        <path d="M410 150 H522" stroke="#3e1a12" stroke-width="3" stroke-linecap="round"/>
+        <rect x="306" y="241" width="320" height="7" rx="2" fill="#4c4f53" stroke="#2c2e31" stroke-width="1"/>
+        <path d="M308 242.5 H624" stroke="#9aa1a8" stroke-width="1" opacity=".7"/>
+        <!-- PV array on the roof face (fill of each module = live output, written by the page) -->
+        <g opacity=".35" fill="#2a120c"><path d="M444 197 H482 L484 233 H446Z M488 197 H526 L528 233 H490Z M532 197 H570 L572 233 H534Z"/></g>
         <g id="pvPanels">
-          <g class="pv"><polygon points="486,180 508,167 529,190 507,203" fill="url(#pvG)" stroke="#5b8dc4" stroke-width="1.2"/>
-             <path d="M497,173 L507,196 M518,180 L507,196" stroke="#3f6b9c" stroke-width="0.8"/></g>
-          <g class="pv"><polygon points="516,197 538,184 559,207 537,220" fill="url(#pvG)" stroke="#5b8dc4" stroke-width="1.2"/>
-             <path d="M527,190 L537,213 M548,197 L537,213" stroke="#3f6b9c" stroke-width="0.8"/></g>
-          <g class="pv"><polygon points="546,214 568,201 589,224 567,237" fill="url(#pvG)" stroke="#5b8dc4" stroke-width="1.2"/>
-             <path d="M557,207 L567,230 M578,214 L567,230" stroke="#3f6b9c" stroke-width="0.8"/></g>
+          <g class="pv"><polygon points="441,194 479,194 481,230 443,230" fill="url(#pvG)" stroke="#9fb9d4" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M454 194.5 L455 229.5 M467 194.5 L468 229.5 M442 212 H480" stroke="#5f86ad" stroke-width=".8"/>
+            <polygon points="441,194 479,194 481,230 443,230" fill="url(#pvSheen)"/></g>
+          <g class="pv"><polygon points="485,194 523,194 525,230 487,230" fill="url(#pvG)" stroke="#9fb9d4" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M498 194.5 L499 229.5 M511 194.5 L512 229.5 M486 212 H524" stroke="#5f86ad" stroke-width=".8"/>
+            <polygon points="485,194 523,194 525,230 487,230" fill="url(#pvSheen)"/></g>
+          <g class="pv"><polygon points="529,194 567,194 569,230 531,230" fill="url(#pvG)" stroke="#9fb9d4" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M542 194.5 L543 229.5 M555 194.5 L556 229.5 M530 212 H568" stroke="#5f86ad" stroke-width=".8"/>
+            <polygon points="529,194 567,194 569,230 531,230" fill="url(#pvSheen)"/></g>
         </g>
-        <g>
-          <rect x="356" y="262" width="56" height="46" rx="2" fill="#b9d6ec" stroke="#7b8794" stroke-width="3"/>
-          <line x1="384" y1="262" x2="384" y2="308" stroke="#7b8794" stroke-width="2"/>
-          <rect id="winLight1" x="359" y="265" width="22" height="40" fill="#ffcf6b" opacity="0"/>
-          <rect id="winLight2" x="387" y="265" width="22" height="40" fill="#ffcf6b" opacity="0"/>
+        <!-- walls -->
+        <rect x="330" y="248" width="272" height="96" fill="url(#wallG)" stroke="#6d6458" stroke-width="1.5"/>
+        <rect x="330" y="248" width="272" height="14" fill="url(#soffitG)"/>
+        <rect x="324" y="342" width="284" height="12" fill="url(#plinthG)" stroke="#4b4944" stroke-width="1.2"/>
+        <!-- door + smart meter -->
+        <rect x="338" y="282" width="30" height="60" rx="1.5" fill="#6b4a35" stroke="#3b281c" stroke-width="1.5"/>
+        <rect x="343" y="288" width="20" height="22" rx="1" fill="#55392a" opacity=".8"/>
+        <rect x="343" y="314" width="20" height="22" rx="1" fill="#55392a" opacity=".8"/>
+        <circle cx="363" cy="314" r="1.8" fill="#e8cf96"/>
+        <path d="M334 280 H372" stroke="#6d6458" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- window (lit from inside in the evening: #winLight1) -->
+        <rect x="378" y="268" width="44" height="50" rx="1.5" fill="#f9f7f2" stroke="#6d6458" stroke-width="1.5"/>
+        <rect x="382" y="272" width="36" height="42" fill="url(#glassG)"/>
+        <path d="M400 272 V314 M382 293 H418" stroke="#f9f7f2" stroke-width="2.4"/>
+        <path d="M384 274 L398 274 L384 290Z" fill="#fff" opacity=".35"/>
+        <rect x="375" y="318" width="50" height="4" rx="1" fill="#cfc6b8" stroke="#6d6458" stroke-width="1"/>
+        <!-- cut-away: the living room (radiator, inverter, lamp) -->
+        <rect x="432" y="262" width="108" height="80" fill="url(#interiorG)"/>
+        <rect x="432" y="334" width="108" height="8" fill="url(#floorG)"/>
+        <path d="M432 334 H540" stroke="#5a4130" stroke-width="1"/>
+        <path d="M486 262 V273" stroke="#3b3631" stroke-width="1"/>
+        <path d="M478 279 Q486 270 494 279 Z" fill="#e9dcc2" stroke="#3b3631" stroke-width="1.2"/>
+        <g id="radiatorG">
+          <rect x="442" y="307" width="44" height="26" rx="2" fill="#f3f5f6"/>
+          <use href="#i-radiator" x="440" y="296" width="48" height="48" color="#5c656d"/>
         </g>
-        <g>
-          <rect x="430" y="262" width="56" height="46" rx="2" fill="#b9d6ec" stroke="#7b8794" stroke-width="3"/>
-          <line x1="458" y1="262" x2="458" y2="308" stroke="#7b8794" stroke-width="2"/>
+        <g id="inverterU">
+          <rect x="500" y="276" width="30" height="34" rx="3" fill="#eceff1" stroke="#5c656d" stroke-width="1.2"/>
+          <use href="#i-hybrid-inverter" x="503" y="281" width="24" height="24" color="#5c656d"/>
+          <circle cx="525" cy="280" r="1.6" fill="#3ddc84"/>
         </g>
-        <rect x="498" y="286" width="30" height="64" rx="2" fill="#84543b" stroke="#5f3a28" stroke-width="2"/>
-        <circle cx="522" cy="320" r="2.4" fill="#e7c98f"/>
+        <!-- section edges of the cut (poché) -->
+        <path d="M432 262 V342 M540 262 V342 M432 262 H540" stroke="#3b342c" stroke-width="3"/>
+        <path d="M429 262 V342" stroke="#bfb3a0" stroke-width="3" stroke-dasharray="2 3"/>
+        <path d="M543 262 V342" stroke="#bfb3a0" stroke-width="3" stroke-dasharray="2 3"/>
+        <path d="M432 259 H540" stroke="#bfb3a0" stroke-width="3" stroke-dasharray="2 3"/>
       </g>
 
-      <g id="radiatorG" opacity="0.95">
-        <rect x="434" y="314" width="48" height="20" rx="2" fill="#dfe6ec" stroke="#aeb9c3" stroke-width="1.5"/>
-        <path d="M440 316 V332 M447 316 V332 M454 316 V332 M461 316 V332 M468 316 V332 M475 316 V332" stroke="#aeb9c3" stroke-width="1"/>
-      </g>
-
-      <g id="battUnit" filter="url(#soft)">
-        <rect x="616" y="236" width="46" height="72" rx="7" fill="#1c2632" stroke="#4dabf7" stroke-width="2"/>
+      <!-- home battery on the outside wall: SoC gauge = four cells (the page sets their opacity) -->
+      <g id="battUnit">
+        <rect x="552" y="268" width="38" height="68" rx="5" fill="url(#battCase)" stroke="#55606a" stroke-width="1.5"/>
+        <rect x="552" y="268" width="38" height="5" rx="2.5" fill="#fff" opacity=".6"/>
+        <rect x="557" y="276" width="10" height="54" rx="2" fill="#1b2530" stroke="#3a4652" stroke-width="1"/>
         <g id="battCells">
-          <rect class="bc" x="622" y="284" width="34" height="8" rx="2" fill="#4dabf7"/>
-          <rect class="bc" x="622" y="272" width="34" height="8" rx="2" fill="#4dabf7"/>
-          <rect class="bc" x="622" y="260" width="34" height="8" rx="2" fill="#4dabf7"/>
-          <rect class="bc" x="622" y="248" width="34" height="8" rx="2" fill="#4dabf7"/>
+          <rect class="bc" x="559" y="317" width="6" height="11" rx="1" fill="#4dabf7"/>
+          <rect class="bc" x="559" y="304" width="6" height="11" rx="1" fill="#4dabf7"/>
+          <rect class="bc" x="559" y="291" width="6" height="11" rx="1" fill="#4dabf7"/>
+          <rect class="bc" x="559" y="278" width="6" height="11" rx="1" fill="#4dabf7"/>
+        </g>
+        <use href="#i-battery-bolt" x="569" y="290" width="18" height="18" color="#55606a"/>
+      </g>
+
+      <!-- EV charger post -->
+      <g id="evPost">
+        <rect x="613" y="292" width="15" height="60" rx="3" fill="url(#postG)" stroke="#55606a" stroke-width="1.2"/>
+        <rect x="616" y="298" width="9" height="8" rx="1" fill="#1b2530"/>
+        <circle cx="620.5" cy="314" r="2.2" fill="#3ddc84"/>
+        <rect x="610" y="349" width="21" height="4" rx="1" fill="url(#plinthG)"/>
+      </g>
+
+      <!-- electric car: side profile, facing the charger -->
+      <g id="evGroup">
+        <g transform="translate(640,352)">
+          <path d="M6 -14 C2 -16 1 -24 4 -28 L10 -33 C22 -36 36 -38 46 -39 C56 -48 66 -55 79 -57 C96 -59 116 -58 127 -54 C135 -50 142 -42 146 -34 C149 -28 149 -20 147 -15 L140 -14 A16 16 0 0 0 108 -14 L44 -14 A16 16 0 0 0 12 -14 Z"
+                fill="url(#carBody)" stroke="#1a2a3a" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M50 -40 C58 -48 68 -53 79 -54 L118 -54 C124 -51 130 -46 134 -40 Z" fill="url(#carGlass)" stroke="#1a2a3a" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M96 -54 V-40" stroke="#1a2a3a" stroke-width="3"/>
+          <path d="M10 -31 C40 -35 100 -36 146 -32" fill="none" stroke="#b9d3ea" stroke-width="1.2" opacity=".75"/>
+          <path d="M14 -22 H142" stroke="#1d3349" stroke-width="1" opacity=".6"/>
+          <path d="M56 -38 V-15 M98 -38 V-15" stroke="#1d3349" stroke-width="1" opacity=".8"/>
+          <path d="M64 -30 h7 M106 -30 h7" stroke="#cfe0ee" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M4 -27 C8 -30 14 -31 18 -31" stroke="#f4f7d8" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <path d="M141 -34 C144 -32 146 -30 147 -27" stroke="#e5484d" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <rect x="17" y="-29" width="7" height="5" rx="1.2" fill="#24384d" stroke="#9fb9d4" stroke-width=".8"/>
+          <g>
+            <circle cx="28" cy="-13" r="13" fill="#15191d"/><circle cx="28" cy="-13" r="8.5" fill="url(#rimG)" stroke="#3b444c" stroke-width="1"/>
+            <path d="M28 -13 L28 -21 M28 -13 L35.6 -15.5 M28 -13 L32.7 -6.1 M28 -13 L23.3 -6.1 M28 -13 L20.4 -15.5" stroke="#5e6a75" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="28" cy="-13" r="2.2" fill="#3b444c"/>
+            <circle cx="124" cy="-13" r="13" fill="#15191d"/><circle cx="124" cy="-13" r="8.5" fill="url(#rimG)" stroke="#3b444c" stroke-width="1"/>
+            <path d="M124 -13 L124 -21 M124 -13 L131.6 -15.5 M124 -13 L128.7 -6.1 M124 -13 L119.3 -6.1 M124 -13 L116.4 -15.5" stroke="#5e6a75" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="124" cy="-13" r="2.2" fill="#3b444c"/>
+          </g>
         </g>
       </g>
-      <text id="battTxt" x="639" y="326" text-anchor="middle" fill="#9cc7ef" font-size="12" font-family="ui-monospace,monospace">0%</text>
+      <path id="evCable" d="M622 316 C 626 342, 650 344, 660 326" fill="none" stroke="#2b3640" stroke-width="2.6" stroke-linecap="round" opacity="0"/>
 
-      <g id="evGroup" filter="url(#soft)">
-        <path d="M628 352 q0 -16 14 -18 l14 -14 q4 -5 12 -5 h44 q8 0 12 5 l14 14 q14 2 14 18 v10 q0 6 -6 6 h-112 q-6 0 -6 -6 z"
-              fill="#2c4a68" stroke="#3d6ea8" stroke-width="2"/>
-        <path d="M660 334 l10 -12 q2 -3 6 -3 h22 q4 0 6 3 l10 12 z" fill="#9ecdf0" opacity="0.75"/>
-        <circle cx="656" cy="368" r="12" fill="#141a20" stroke="#5a6a78" stroke-width="3"/>
-        <circle cx="742" cy="368" r="12" fill="#141a20" stroke="#5a6a78" stroke-width="3"/>
-        <circle cx="656" cy="368" r="4" fill="#5a6a78"/><circle cx="742" cy="368" r="4" fill="#5a6a78"/>
+      <!-- static conduits under every flow: dim when idle, the particles are the only glow -->
+      <g fill="none" stroke="#1b2229" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".38">
+        <path d="M150 184 L150 346 Q150 362 166 362 L470 362 Q484 362 484 348 L484 306 Q484 298 492 298 L500 298"/>
+        <path d="M499 230 L499 248 Q499 256 506 262 L514 276"/>
+        <path d="M298 336 L298 348 L440 348 L440 333"/>
+        <path d="M552 300 L530 296"/>
+        <path d="M590 322 L613 322"/>
       </g>
-      <text id="evTxt" x="700" y="322" text-anchor="middle" fill="#9cc7ef" font-size="12" font-family="ui-monospace,monospace">EV 0%</text>
-      <path id="evCable" d="M632 306 C652 296 650 330 662 336" fill="none" stroke="#4dabf7" stroke-width="2.2" stroke-dasharray="5 4" opacity="0"/>
-
-      <g id="pylon" stroke="#9aa6b4" stroke-width="2.5" fill="none" stroke-linejoin="round">
-        <path d="M806 352 L820 150 M854 352 L840 150"/>
-        <path d="M786 168 H874 M794 200 H866 M800 232 H860"/>
-        <path d="M820 150 L806 168 M840 150 L854 168 M806 168 L840 200 M854 168 L820 200 M820 200 L806 232 M840 200 L854 232 M806 232 L840 352 M854 232 L820 352"/>
+      <rect id="nightTint" x="0" y="0" width="900" height="540" fill="#081226" opacity="0" pointer-events="none"/>
+      <!-- evening lights sit above the night tint (the page sets their opacity) -->
+      <g id="winLight1" opacity="0" fill="url(#litG)">
+        <rect x="382" y="272" width="17" height="20"/><rect x="401" y="272" width="17" height="20"/>
+        <rect x="382" y="294" width="17" height="20"/><rect x="401" y="294" width="17" height="20"/>
       </g>
-      <text id="gridTxt" x="830" y="130" text-anchor="middle" fill="#c2ccd6" font-size="12" font-family="ui-monospace,monospace">мрежа</text>
-      <path d="M600 224 C 700 212, 780 200, 830 178" fill="none" stroke="#5d6874" stroke-width="2"/>
+      <rect id="winLight2" x="432" y="262" width="108" height="72" fill="url(#lampPool)" opacity="0"/>
 
       <g id="flowsGlow"></g>
       <g id="flows"></g>
       <g id="paths" fill="none" stroke="none">
-        <path id="pGround" d="M265 468 L265 352 L265 300 L282 300"/>
-        <path id="pHeat" d="M298 300 L330 280 L400 306 L434 322"/>
-        <path id="pPv" d="M520 190 L455 230 L430 250"/>
-        <path id="pWind" d="M150 215 L230 250 L330 272"/>
-        <path id="pBatt" d="M600 258 L616 262"/>
-        <path id="pEv" d="M616 290 L632 300 L648 336"/>
-        <path id="pGrid" d="M600 224 C 700 210, 780 200, 830 178"/>
+        <path id="pGround" d="M250 484 L250 362 Q250 357 255 357 L262 357 L262 336"/>
+        <path id="pHeat" d="M298 336 L298 348 L440 348 L440 333"/>
+        <path id="pPv" d="M499 214 L499 248 Q499 256 506 262 L514 276"/>
+        <path id="pWind" d="M150 184 L150 346 Q150 362 166 362 L470 362 Q484 362 484 348 L484 306 Q484 298 492 298 L500 298"/>
+        <path id="pBatt" d="M552 300 L530 296"/>
+        <path id="pEv" d="M590 322 L613 322 C 626 342, 650 344, 660 326"/>
+        <path id="pGrid" d="M600 254 C 680 248, 760 222, 796 186"/>
       </g>
     </svg>
+    <div class="slabels" aria-live="off">
+      <span class="slabel" id="groundTempTxt" data-x="298" data-y="476" data-anchor="start" data-pri="1">10.0 °C</span>
+      <span class="slabel" id="hpCop" data-x="274" data-y="254" data-pri="3" style="color:#7fe0a8">COP —</span>
+      <span class="slabel" id="windTxt" data-x="150" data-y="380" data-pri="3">0 kW</span>
+      <span class="slabel" id="battTxt" data-x="571" data-y="263" data-pri="2">0%</span>
+      <span class="slabel" id="evTxt" data-x="716" data-y="286" data-pri="2">EV 0%</span>
+      <span class="slabel" id="gridTxt" data-x="840" data-y="124" data-pri="2">мрежа</span>
+    </div>
     <div class="simclock" id="simClock" aria-live="off"><span class="k">Симулационно време</span><span class="v">—</span></div>
     <div class="sceneglow" id="sceneglow"></div>
     <button id="exitPresent" class="exitpresent icon i-x" aria-label="Изход"></button>
@@ -389,14 +523,14 @@
 
 </div><!-- /desk -->
 
-<footer class="src">Данни: PVGIS (JRC/ЕС), средно 2005–2016 по час за всеки град · цени в евро · CO₂ 275 g/kWh · V2G модел по Amber × BYD (ARENA) · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md).</span></footer>
+<footer class="src">Данни: PVGIS (JRC/ЕС), средно 2005–2016 по час за всеки град · цени в евро · CO₂ 275 g/kWh · V2G модел по Amber × BYD (ARENA) · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md). Икони: It-s-Sam/energy-icons — MIT (icons-LICENSE.txt).</span></footer>
 
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=20"></script>
-<script src="icons.js?v=20"></script>
-<script src="ui-common.js?v=2"></script>
+<script src="icons.js?v=21"></script>
+<script src="ui-common.js?v=3"></script>
 <script src="motion.js?v=2"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 <script src="learn-goals.js?v=1"></script>
 </body>
 </html>

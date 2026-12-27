@@ -292,15 +292,24 @@ const hideTip = () => { if (tipEl) tipEl.style.display = 'none'; };
 /* ---------- map ---------- */
 const TYPE_COLOR = { nuclear: '#7c5cff', coal: '#8a8f98', hydro: '#4a90d9', solar: '#ffd166',
   wind: '#4ecdc4', battery: '#2fd27e' };
+const GLYPH = { nuclear: 'nuclear-plant', coal: 'coal', hydro: 'hydro-plant', solar: 'solar-farm',
+  wind: 'wind-turbine', battery: 'battery-container' };   // D1: It-s-Sam/energy-icons (MIT), vendored in icons.js
 let markerEls = {}, linkFlows = {};
 function buildMap() {
   $('#bgOutline').setAttribute('d', window.BG_MAP.path);
+  document.querySelectorAll('.bgOutlineCopy').forEach(p => p.setAttribute('d', window.BG_MAP.path));   // D1: cast shadow + rim light
   const P = (lo, la) => window.BG_MAP.px(lo, la), mk = $('#bgMarkers'), lb = $('#bgLabels'), lk = $('#bgLinks');
   const add = (p, type) => {
     const [x, y] = P(p.lon, p.lat), r = 3 + Math.sqrt(p.mw || p.mwh || 50) * 0.55;
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', Math.min(r, 16));
-    c.setAttribute('fill', TYPE_COLOR[type]); c.setAttribute('opacity', 0.9);
+    c.setAttribute('fill', 'url(#mk-' + type + ')'); c.setAttribute('opacity', 0.9);   // D1: lens-shaded disc
+    { const base = Math.min(r, 16), sh = document.createElementNS('http://www.w3.org/2000/svg', 'circle');   // cast shadow
+      sh.setAttribute('cx', x + 1.6); sh.setAttribute('cy', y + 2.6); sh.setAttribute('r', base); $('#bgShadows').appendChild(sh);
+      if (base >= 9.5) { const u = document.createElementNS('http://www.w3.org/2000/svg', 'use');      // energy-icons glyph
+        u.setAttribute('href', '#i-' + GLYPH[type]); u.setAttribute('x', x - 8); u.setAttribute('y', y - 8);
+        u.setAttribute('width', 16); u.setAttribute('height', 16); u.setAttribute('color', '#0b1216'); u.setAttribute('opacity', 0.8);
+        $('#bgGlyphs').appendChild(u); } }
     c.setAttribute('data-id', p.id); c.setAttribute('data-type', type);
     mk.appendChild(c); markerEls[p.id] = { el: c, p, type, base: Math.min(r, 16) };
   };
@@ -312,9 +321,8 @@ function buildMap() {
   BG.batteries.forEach(p => add(p, 'battery'));
   [['АЕЦ Козлодуй', 23.775, 43.746], ['Марица-изток', 25.98, 42.29], ['Чаира', 23.86, 42.16],
    ['София', 23.32, 42.70], ['Бургас', 27.47, 42.50]].forEach(([n, lo, la]) => {
-    const [x, y] = P(lo, la); const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    t.setAttribute('x', x); t.setAttribute('y', y - 14); t.setAttribute('text-anchor', 'middle');
-    t.textContent = n; lb.appendChild(t);
+    const [x, y] = P(lo, la);   // D1: HTML label over the map (>= 11 px at every width), not SVG <text>
+    GSSceneLabels.add('.bgscene', { x, y: y - 14, text: n, pri: 2 });
   });
   BG.interconnectors.forEach(ic => {
     const [x, y] = P(ic.lon, ic.lat); const [cx, cy] = P(25.2, 42.6);
@@ -326,10 +334,7 @@ function buildMap() {
     if (!fg) { fg = document.createElementNS('http://www.w3.org/2000/svg', 'g'); fg.id = 'bgFlows'; lk.parentNode.insertBefore(fg, lk.nextSibling); }
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'fgrp off'); g.dataset.ic = ic.to; fg.appendChild(g);
     linkFlows[ic.to] = { g, flow: GSMotion.particles(g, `M${cx} ${cy} L${x} ${y}`, { n: 7, r: 2.6, fill: '#c3b5ff', dur: 2.4, spread: 1.2, seed: GSMotion.hash(ic.to) }).flow, rate: null };
-    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    t.setAttribute('x', x); t.setAttribute('y', y + 4); t.setAttribute('text-anchor', 'middle');
-    t.setAttribute('font-size', '9'); t.setAttribute('fill', '#8f7fd0'); t.textContent = ic.to;
-    lb.appendChild(t);
+    GSSceneLabels.add('.bgscene', { x, y: y + 4, text: ic.to, pri: 1, cls: 'ic' });
   });
 }
 

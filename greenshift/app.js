@@ -327,6 +327,7 @@ function renderScene(i0){
   const night=elDeg<=-2,dusk=elDeg>-2&&elDeg<=4;
   const sky=$('#sky');
   sky.setAttribute('fill',night?'url(#skyNight)':dusk?'url(#skyDusk)':'url(#skyDay)');
+  $('#sceneSvg').dataset.sky=night?'night':dusk?'dusk':'day';   // D1: night tint + lights (presentation)
   const bright=clamp((Y.pv[i0]/Math.max(1,state.pvKwp)),0,1);
   $('#sceneglow').style.boxShadow=night?'inset 0 0 140px rgba(12,26,54,0.6)'
     :'inset 0 0 140px rgba(127,178,234,'+(0.06+0.10*bright).toFixed(2)+')';
@@ -358,9 +359,9 @@ function renderScene(i0){
   $('#boreholes').style.opacity=(sys.hp&&state.source==='ground')?1:0;
   const Tout=CITY[state.city].t[i0]/10;
   if(sys.hp){const c=copOf(Tout,false,state.source,state.emitter);
-    $('#hpCop').textContent='COP '+c.toFixed(1);$('#hpCop').setAttribute('fill','#7fe0a8');
+    $('#hpCop').textContent='COP '+c.toFixed(1);$('#hpCop').style.color='#7fe0a8';
     if(cur.hp>0.05){fanRot+=cur.hp*7;$('#hpBlades').setAttribute('transform',`rotate(${fanRot} 284 298)`);}}
-  else{$('#hpCop').textContent='COP 1.0';$('#hpCop').setAttribute('fill','#ffb020');}
+  else{$('#hpCop').textContent='COP 1.0';$('#hpCop').style.color='#ffb020';}
   $('#groundTempTxt').textContent=state.source==='ground'?GROUND_T.toFixed(1)+' °C':Tout.toFixed(1)+' °C';
   const bOn=sys.batt&&state.battKwh>0;
   $('#battUnit').style.opacity=bOn?1:0.22;
@@ -378,9 +379,9 @@ function renderScene(i0){
   $('#evTxt').textContent=eOn?('EV '+evPct+evState):'EV —';
   $('#evCable').setAttribute('opacity',(eOn&&home&&state.v2h)?0.9:0);
   const gt=$('#gridTxt');
-  if(cur.imp<0.05&&cur.exp<0.05){gt.textContent='—';gt.setAttribute('fill','#8b93a0');}
-  else if(cur.imp>=cur.exp){gt.textContent='внос '+cur.imp.toFixed(1)+' kW';gt.setAttribute('fill','#ff8a8d');}
-  else{gt.textContent='износ '+cur.exp.toFixed(1)+' kW';gt.setAttribute('fill','#7fe0a8');}
+  if(cur.imp<0.05&&cur.exp<0.05){gt.textContent='—';gt.style.color='';}
+  else if(cur.imp>=cur.exp){gt.textContent='внос '+cur.imp.toFixed(1)+' kW';gt.style.color='#ff8a8d';}
+  else{gt.textContent='износ '+cur.exp.toFixed(1)+' kW';gt.style.color='#7fe0a8';}
 }
 
 /* ---------- particles ----------
@@ -775,7 +776,7 @@ const seedI18n=()=>$$('[data-k]').forEach(el=>ORIG[el.dataset.k]=el.textContent)
 
 /* ---------- boot ---------- */
 function boot(){
-  if(window.ICONS_HTML){const d=document.createElement('div');d.innerHTML=window.ICONS_HTML;document.body.insertBefore(d.firstChild,document.body.firstChild);}
+  if(window.ICONS_HTML&&!document.getElementById('i-house')){const d=document.createElement('div');d.innerHTML=window.ICONS_HTML;document.body.insertBefore(d.firstChild,document.body.firstChild);}
   loadURL();
   APPW=buildApplianceWeights(CITY[state.city]);
   $$('.systog input,.tog input').forEach(inp=>{

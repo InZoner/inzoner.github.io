@@ -422,42 +422,66 @@ const el=(n,at)=>{const e=document.createElementNS(SVGNS,n);for(const k in at)e.
 let rotors=[],smokeGroups={},rotorCtl=[],importFlow=null;
 
 function buildScene(){
+  /* D1: the scene is drawn here as authored parts (orthographic side elevation, 1–1.5 u ink line,
+     gradient bodies). Bound nodes keep their contract: .pvcell (fill = live PV), soc0..5 (SoC fill),
+     .win (opacity = night), rotors[] / halo0..2 (spin + glow). */
   const rows=$('#solRows');
-  for(let r=0;r<3;r++)for(let c=0;c<7;c++){
-    const x=c*28, y=r*17+28;
-    rows.appendChild(el('rect',{x,y,width:24,height:7,rx:1.5,fill:'#1f4d6e',
-      transform:`skewX(-18)`,class:'pvcell',opacity:0.9}));
-    rows.appendChild(el('rect',{x,y:y+7.5,width:3,height:9,fill:'#39424c'}));
+  for(let r=0;r<3;r++){
+    const by=392+r*17, ox=r%2?9:0, n=r===2?6:7;            // back row highest; staggered tables
+    for(let c=0;c<n;c++){
+      const x=ox+c*25+r*4, w=21;
+      rows.appendChild(el('path',{d:`M${x+5} ${by+8} V${by+16} M${x+w-5} ${by+5} V${by+16}`,stroke:'#59636c','stroke-width':1.4}));
+      rows.appendChild(el('path',{d:`M${x} ${by+9} L${x+w} ${by+5} L${x+w} ${by+1} L${x} ${by+4} Z`,class:'pvcell',fill:'#1f4d6e',stroke:'#9fb9d4','stroke-width':0.8,'stroke-linejoin':'round'}));
+      rows.appendChild(el('path',{d:`M${x+w/3} ${by+3.3} L${x+w/3} ${by+7.7} M${x+2*w/3} ${by+2.3} L${x+2*w/3} ${by+6.7}`,stroke:'#5f86ad','stroke-width':0.6}));
+      rows.appendChild(el('path',{d:`M${x} ${by+4} L${x+w} ${by+1} L${x+w*0.55} ${by+5.5} Z`,fill:'url(#pvSheenC)'}));
+    }
   }
   const bess=$('#bessBoxes');
   for(let i=0;i<6;i++){
-    const x=i*44;
-    bess.appendChild(el('rect',{x,y:0,width:36,height:52,rx:3,fill:'#1b2733',stroke:'#3d5566','stroke-width':1}));
-    bess.appendChild(el('rect',{x:x+4,y:44,width:28,height:0,rx:2,fill:'#2fd27e',id:'soc'+i,opacity:0.9}));
+    const g=el('g',{transform:`translate(${i*44},0)`});
+    g.appendChild(el('path',{d:'M0 3 Q0 0 3 0 H33 Q36 0 36 3 V52 H0 Z',fill:'url(#contG)',stroke:'#4b5660','stroke-width':1.1}));
+    g.appendChild(el('path',{d:'M8 2 V50 M28 2 V50',stroke:'#9aa6b0','stroke-width':0.8}));
+    g.appendChild(el('path',{d:'M3 4 H33 V48 H3 Z',fill:'#1b2733',stroke:'#3d5566','stroke-width':0.8}));
+    g.appendChild(el('rect',{x:4,y:44,width:28,height:0,rx:2,fill:'#2fd27e',id:'soc'+i,opacity:0.9}));
+    g.appendChild(el('path',{d:'M3 4 H33 L3 22 Z',fill:'#ffffff',opacity:0.06}));
+    bess.appendChild(g);
   }
+  {const u=el('use',{href:'#i-battery-container',x:-26,y:14,width:22,height:22,color:'#c9d1d8'});bess.appendChild(u);}
   const b=$('#buildings'), w=$('#windows');
-  const heights=[64,96,132,88,150,110,74,126,92,70];
-  let x=8;
-  heights.forEach((h,i)=>{
-    b.appendChild(el('rect',{x,y:436-h,width:34,height:h,fill:i%2?'#1e2a35':'#243240',stroke:'#33465a','stroke-width':0.8,rx:2}));
-    for(let r=0;r<Math.floor(h/18);r++)for(let c=0;c<3;c++)
-      w.appendChild(el('rect',{x:x+6+c*9,y:436-h+8+r*16,width:5,height:7,fill:'#ffd27a',class:'win',opacity:0.25}));
-    x+=38;
+  // [width, height, facade, kind]: panel blocks, offices, a tower with a mast, a church-roofed old block
+  const BLD=[[30,84,'bldB','panel'],[24,118,'bldA','office'],[34,70,'bldC','old'],[28,150,'bldA','tower'],
+             [32,96,'bldB','panel'],[22,128,'bldA','office'],[30,78,'bldC','old'],[26,108,'bldB','panel'],[30,64,'bldC','old']];
+  let x=6;
+  BLD.forEach(([bw,h,fill,kind])=>{
+    const top=426-h;
+    b.appendChild(el('rect',{x,y:top,width:bw,height:h,fill:`url(#${fill})`,stroke:'#18212a','stroke-width':1}));
+    b.appendChild(el('path',{d:`M${x-1} ${top} H${x+bw+1}`,stroke:'#18212a','stroke-width':2.2,'stroke-linecap':'round'}));
+    if(kind==='tower') b.appendChild(el('path',{d:`M${x+bw/2} ${top} V${top-26} M${x+bw/2-4} ${top-12} H${x+bw/2+4}`,stroke:'#8a96a0','stroke-width':1.2}));
+    if(kind==='office') b.appendChild(el('rect',{x:x+4,y:top-7,width:9,height:7,fill:'#2a3540',stroke:'#18212a','stroke-width':0.8}));
+    if(kind==='old') b.appendChild(el('path',{d:`M${x-2} ${top} L${x+bw/2} ${top-12} L${x+bw+2} ${top} Z`,fill:'#5c3a2e',stroke:'#2a1a14','stroke-width':1,'stroke-linejoin':'round'}));
+    if(kind==='panel') b.appendChild(el('path',{d:Array.from({length:Math.floor(h/16)},(_,k)=>`M${x} ${top+16*(k+1)} H${x+bw}`).join(' '),stroke:'#1d2731','stroke-width':0.7}));
+    const cols=Math.max(2,Math.floor((bw-4)/8)), gap=(bw-cols*5)/(cols+1);
+    for(let r=0;r<Math.floor((h-10)/16);r++)for(let c=0;c<cols;c++)
+      w.appendChild(el('rect',{x:+(x+gap+c*(5+gap)).toFixed(1),y:top+7+r*16,width:5,height:7,fill:'#ffd27a',class:'win',opacity:0.25}));
+    x+=bw+3;
   });
   const tg=$('#turbines');
-  [660,720,780].forEach((tx,i)=>{
+  [[652,160,318],[728,142,304],[806,166,314]].forEach(([tx,hy,base],i)=>{
     const g=el('g',{transform:`translate(${tx},0)`});
-    g.appendChild(el('rect',{x:-3,y:246,width:6,height:110,fill:'#c8d3db',rx:2}));
-    const wrap=el('g',{transform:'translate(0,246)'});
+    g.appendChild(el('path',{d:`M-4.2 ${base} L-2 ${hy+6} H2 L4.2 ${base} Z`,fill:'url(#mastC)',stroke:'#6c7884','stroke-width':0.8}));
+    const halo=el('circle',{cx:0,cy:hy,r:30,fill:'#4ecdc4',opacity:0,id:'halo'+i});
+    g.appendChild(halo);
+    g.appendChild(el('circle',{cx:0,cy:hy,r:6.5,fill:'#cfd7de',stroke:'#6c7884','stroke-width':0.9}));
+    const wrap=el('g',{transform:`translate(0,${hy})`});
     const rot=el('g',{class:'rotor gs-rotor'});
     rot.style.animationDelay=(-(i*0.37+0.11)).toFixed(2)+'s';   // A1: turbines never spin in phase
     for(let bl=0;bl<3;bl++){
-      const p=el('path',{d:'M0 0 L84 -7 L84 7 Z',fill:'#e8f1f7',opacity:0.92,
-        transform:`rotate(${bl*120})`});rot.appendChild(p);
+      // tapered blade: wide root chord near the hub, thin tip, curved leading edge
+      rot.appendChild(el('path',{d:'M4 -4.4 C13 -6.2 31 -4 72 -0.8 L73 0.7 C39 3 17 4.6 4 3.3 Z',fill:'url(#bladeC)',
+        stroke:'#7d8a96','stroke-width':0.7,'stroke-linejoin':'round',transform:`rotate(${bl*120-90})`}));
     }
+    rot.appendChild(el('circle',{cx:0,cy:0,r:4.2,fill:'url(#spinC)',stroke:'#6c7884','stroke-width':0.8}));
     wrap.appendChild(rot);g.appendChild(wrap);
-    const halo=el('circle',{cx:0,cy:246,r:26,fill:'#4ecdc4',opacity:0,id:'halo'+i});
-    g.appendChild(halo);
     tg.appendChild(g); rotors.push(rot);
     rotorCtl.push({ctl:GSMotion.rotor(rot),k:[0.94,1.0,1.07][i],target:-1});
   });
@@ -679,6 +703,7 @@ function renderScene(k){
   $('#skyBot').setAttribute('stop-color',mixc(mixc('#16243a','#7fa8cf',dayF),'#8a7862',dirt*0.65));
   $('#sun').setAttribute('opacity',String(clamp(h.pv/40,0,0.95)));
   $('#stars').setAttribute('opacity',String(dayF<0.5?0.55:0.05));
+  $('#citySvg').dataset.sky=dayF<0.5?'night':'day';   // D1: night tint (presentation)
 
   // PV brightness
   $$('.pvcell').forEach(c=>c.setAttribute('fill',h.pv>0?'#2f6f9e':'#1b3a4f'));
@@ -736,7 +761,7 @@ function renderScene(k){
 
   // live labels
   const setLab=(id,v,unit)=>{const e=$('#'+id);e.textContent=fmt(v)+' '+unit;
-    e.setAttribute('fill',v>0.5?'#cfe0ec':'#5a6b7a');};
+    e.classList.toggle('zero',!(v>0.5));};   // D1: HTML label; grey (= 0 MW) is the .zero class
   setLab('labSolar',h.pv,'MW');
   setLab('labWind',h.wind,'MW');
   setLab('labCoal',h.coal,'MW');

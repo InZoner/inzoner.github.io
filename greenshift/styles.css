@@ -395,7 +395,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px}
 .ease{transition:all var(--dur-set) var(--ease)}
 /* rotors: hub pivot (view-box origin = the hub, the parent <g> is translated there) */
 .gs-rotor,#turbines .rotor{transform-box:view-box;transform-origin:0 0;animation:gsSpin 1s linear infinite;will-change:transform}
-#windBlades{transform-box:view-box;transform-origin:150px 215px;animation:gsSpin 1s linear infinite;will-change:transform}
+#windBlades{transform-box:view-box;transform-origin:150px 172px;animation:gsSpin 1s linear infinite;will-change:transform}
 
 /* L3 interconnectors: the line is a static track; particles (#bgFlows) carry direction and speed */
 #bgLinks path.live{stroke-dasharray:2 5;stroke-width:1.6;animation:none}
@@ -705,3 +705,29 @@ body.present .desk .panel .m.big .mval{font-size:56px}
   .brand{font-size:20px}
 }
 .mapkey .row.enc>span{white-space:normal}
+
+/* ================= D1: scene labels as an HTML layer + illustration lighting ================= */
+/* Labels sit over the drawing at the view-box coordinate of their anchor (ui-common.js GSSceneLabels).
+   Their size is CSS, not view-box scaled: 12 px on desktop, 11 px on a phone, never smaller. */
+.slabels{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.slabel{position:absolute;left:0;top:0;white-space:nowrap;font-family:var(--font-mono);font-variant-numeric:lining-nums tabular-nums;
+  font-size:12px;line-height:16px;font-weight:var(--fw-medium);color:var(--c-ink);background:rgba(10,11,13,.9);
+  padding:0 5px;border-radius:0;transition:transform var(--dur-set) var(--ease);will-change:transform}
+.slabel:empty{display:none}
+.slabel.tag{color:var(--c-ink-2);letter-spacing:var(--track-caps);text-transform:uppercase}
+.slabel.zero{color:var(--c-ink-3)}
+.slabel[data-st="warn"]{color:var(--st-warn)}
+.slabel[data-st="crit"]{color:var(--st-crit)}
+.slabel.ic{color:#b9a7ff}
+@media (max-width:600px){ .slabel{font-size:12px;line-height:15px;padding:0 4px} }
+body.present .slabel{font-size:14px;line-height:19px}
+#nightTint{transition:opacity var(--dur-move) var(--ease)}
+[data-sky="dusk"] #nightTint{opacity:.2}
+[data-sky="night"] #nightTint{opacity:.46}
+@media (prefers-reduced-motion: reduce){ .slabel,#nightTint{transition:none !important} }
+/* D1: on a phone the SoC panel sat on top of half the map (and its labels); it joins the key below the map */
+@media(max-width:620px){
+  .bgscene .socbars{position:static;flex-direction:row;gap:var(--s-3);min-width:0;border-radius:0;border:0;
+    border-top:1px solid var(--c-rule);background:var(--c-surface);padding:var(--s-2) var(--s-3)}
+  .bgscene .socbars .socbar{flex:1;min-width:0}
+}

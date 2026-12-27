@@ -1,1 +1,31 @@
-Icons: It-s-Sam/energy-icons — MIT License, Copyright (c) 2026 Sam Passmore (ItsSam). https://github.com/It-s-Sam/energy-icons
+Icons: It-s-Sam/energy-icons
+Author: Sam Passmore (ItsSam) · Licence: MIT · Source: https://github.com/It-s-Sam/energy-icons (HEAD 3278ae9cc224, fetched 27.12.2026)
+Vendored as inline <symbol>s in icons.js (48 px masters, unmodified path data; ids prefixed "i-").
+Used in the UI toggles and, since D1, in the three scene illustrations:
+  L1 house:   heat-pump-air, battery-bolt, hybrid-inverter, radiator, boiler, pine-tree, tree
+  L2 city:    coal, gas-turbine, battery-container, pine-tree
+  L3 map:     nuclear-plant, coal, hydro-plant, solar-farm, wind-turbine, battery-container
+Full set in icons.js (30): air-conditioner, battery-bolt, battery-container, battery-storage, boiler, car, coal, cooling-tower, electric-car, ev-charger-home, factory-emissions, gas-turbine, grid-connection, heat-pump-air, heat-pump-ground, house, house-battery, hybrid-inverter, hydro-plant, nuclear-plant, oven, pine-tree, pylon, radiator, smart-meter, solar-farm, solar-panel, thermostat, tree, wind-turbine
+
+----- upstream LICENSE (verbatim) -----
+MIT License
+
+Copyright (c) 2026 Sam Passmore (ItsSam)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
