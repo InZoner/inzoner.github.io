@@ -157,7 +157,7 @@
     let s = Math.abs(v).toFixed(t.dec);
     let [i, f] = s.split('.');
     if (t.grp) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, t.grp);
-    const signCh = neg ? (t.signCh === '\u2212' ? '\u2212' : '-') : (t.signCh === '+' ? '+' : '');
+    const signCh = neg ? '\u2212' : (t.signCh === '+' ? '+' : '');   // G5: tween frames use the same U+2212 minus as the final text
     return signCh + i + (f !== undefined ? (t.sep || '.') + f : '');
   }
   const watched = new Map();   // el -> state
@@ -193,6 +193,8 @@
     // if updates arrive faster than the tween, finish within the update interval (never lag behind play)
     const dur = Math.max(120, Math.min(DUR_VALUE, st.lastAt ? now - st.lastAt : DUR_VALUE));
     st.lastAt = now;
+    // G5: a figure tweening down across 1 000 keeps its thousands group until it lands (no "1100" frames)
+    p.toks.forEach((t, i) => { const o = st.shown && st.shown.toks[i]; if (!t.grp && o && o.grp) t.grp = o.grp; });
     render(el, st, p, from);   // put the old figures back in the new skeleton
     const t0 = now, to = p.toks.map(t => t.v); let lastWrite = 0;
     jobs.delete(st.job);

@@ -6,8 +6,10 @@
  *  GSClock.set(h, d, mo)   the quiet "simulation time" readout inside each scene.
  */
 (function () {
-  const loc = () => (document.documentElement.lang === 'en' ? 'en-GB' : 'bg-BG');
-  const num = (v, d) => v.toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d });
+  /* G5: one number convention in both languages (BG comma decimals, always-grouped thousands, U+2212 minus).
+     en-GB ticks ("1,038") next to bg KPIs ("1 038") on the same EN screen read as decimals. */
+  const num = (v, d) => { const k = Math.pow(10, d); if (Math.round(Math.abs(v) * k) === 0) v = 0;
+    return v.toLocaleString('bg-BG', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).replace(/^-/, '\u2212'); };
   /* rounded, unit-aware tick label: decimals follow the tick step, unit only on the top tick */
   function tickLabels(values, unit) {
     const step = values.length > 1 ? Math.abs(values[1] - values[0]) : Math.abs(values[0] || 1);
@@ -145,4 +147,55 @@
       el.querySelector('.v').textContent = `${String(h).padStart(2, '0')}:00 · ${d} ${MON[L][mo]} · ${s}`;
     },
   };
+
+  /* G5 (e2e findings) — control wiring shared by all three pages. Presentation only, no model state.
+     1. Esc closes the help dialog, then leaves present mode; a click on the dialog backdrop closes it.
+     2. Speed buttons expose their selected state as aria-pressed.
+     3. Accessible names: ⓘ buttons were all named "i"; switch checkboxes on L2/L3 had no name at all. */
+  const isEn = () => document.documentElement.lang === 'en';
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const m = document.getElementById('helpModal');
+    if (m && !m.hidden) { m.hidden = true; const hb = document.getElementById('helpBtn'); if (hb) hb.focus(); return; }
+    if (document.body.classList.contains('present')) { const x = document.getElementById('exitPresent'); if (x) x.click(); }
+  });
+  document.addEventListener('click', e => {
+    if (e.target.classList && e.target.classList.contains('modalbg')) { const m = e.target.closest('.modal'); if (m) m.hidden = true; }
+  });
+  const syncSpd = () => document.querySelectorAll('.spd').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains('active'))));
+  const txt = el => el ? [...el.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches('.info,input,svg,b,.sw'))).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim() : '';
+  function nameControls() {
+    document.querySelectorAll('button.info').forEach(b => {
+      const host = b.closest('.mlabel') || b.closest('label.ctrl') || b.closest('.ctitle') || b.closest('label') || b.closest('.cgroup, .card, section');
+      let what = host ? txt(host.matches('.cgroup, .card, section') ? host.querySelector('.ctitle, h2, h3') || host : host) : '';
+      if (!what) what = b.dataset.tip || '';
+      b.setAttribute('aria-label', (isEn() ? 'Explain: ' : 'Обяснение: ') + what);
+    });
+    document.querySelectorAll('.systog input, .tog input').forEach(i => {
+      const t = txt(i.closest('.systog, .tog')); if (t) i.setAttribute('aria-label', t);
+    });
+    syncSpd();
+  }
+  window.GSA11y = { nameControls };
+  /* G5: EN for static text nodes without a data-k key (dictionary in i18n-dict.js). Runs after the page's
+     own handler; restores the exact original node text when switching back to BG. */
+  const orig = new WeakMap();
+  function swap(lang) {
+    const D = window.GS_I18N_EN || {};
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = tw.nextNode());) {
+      const p = n.parentElement; if (!p || p.closest('script,style,[data-k],[data-k2],[data-k3]')) continue;
+      if (lang === 'en') {
+        const raw = n.textContent, key = raw.replace(/\s+/g, ' ').trim();
+        if (key && D[key] && !orig.has(n)) { orig.set(n, raw); n.textContent = raw.match(/^\s*/)[0] + D[key] + raw.match(/\s*$/)[0]; }
+      } else if (orig.has(n)) { n.textContent = orig.get(n); orig.delete(n); }
+    }
+  }
+  window.GSI18n = { swap };
+  const late = () => setTimeout(nameControls, 0);   // after the page's own boot (L2 builds its plant tiles there)
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', late); else late();
+  document.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('.spd')) setTimeout(syncSpd, 0);
+    if (e.target.closest && e.target.closest('#langBtn')) setTimeout(() => { swap(document.documentElement.lang === 'en' ? 'en' : 'bg'); nameControls(); }, 0);
+  });
 })();

@@ -16,7 +16,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = process.env.GS_SRC || path.resolve(ROOT, '..', 'green-sim');
 const DST = path.join(ROOT, 'greenshift');
 const FILES = ['sim-core.js', 'level3.js', 'level3.html', 'city.js', 'city.html',
-  'app.js', 'index.html', 'styles.css', 'data-bg.js', 'map-bg.js', 'data.js', 'icons.js'];
+  'app.js', 'index.html', 'styles.css', 'data-bg.js', 'map-bg.js', 'data.js', 'icons.js',
+  // runtime files that a stale copy silently removes: the i18n dictionary is
+  // fetched by every page, motion.js drives the animation contract, ui-common.js
+  // injects the icon sprite and the label layer, tokens.css/learn-goals.js are
+  // loaded from the HTML.
+  'i18n-dict.js', 'motion.js', 'ui-common.js', 'tokens.css', 'learn-goals.js'];
 
 const hash = p => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
 const copy = process.argv.includes('--fix');

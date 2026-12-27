@@ -349,7 +349,7 @@
   <div class="modalbg"></div>
   <div class="modalbox" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="modalhead"><h2 id="helpTitle">GreenShift · Ниво 2 — Град</h2><button id="helpClose" class="chip icon i-x" aria-label="Затвори"></button></div>
-    <div class="modalbody">
+    <div class="modalbody" data-lang="bg">
       <h3>Какво гледаш</h3>
       <p>100 000 жители, една зимна седмица (14–20 януари), часова стъпка. Товарът е синтетичен профил (4,8 MWh/човек годишно) с утринен и вечерен пик. Слънцето и вятърът са реални, по час, от PVGIS за Ловеч.</p>
       <h3>Диспетчинг (ред на разходите)</h3>
@@ -373,12 +373,37 @@
       <h3>Сценарии</h3>
       <p>Базова линия · Изход от въглищата · Дункелфлауте · 100 % ВЕИ опит (остров, без газ и внос — показва цената на независимостта).</p>
     </div>
+    <div class="modalbody" data-lang="en" hidden>
+      <h3>What you are looking at</h3>
+      <p>100 000 residents, one winter week (14–20 January), hourly steps. Demand is a synthetic profile (4,8 MWh per person per year) with a morning and an evening peak. Sun and wind are real hourly PVGIS data for Lovech.</p>
+      <h3>Dispatch (merit order)</h3>
+      <p>RES → battery → V2G → gas (heat-led, ≥40 %) → coal (≥50 %, long start) → imports → unserved. Gas and coal follow ramps of 60 %/h and 25 %/h of their capacity.</p>
+      <h3>Formulas</h3>
+      <ul>
+        <li><b>Unserved (MWh)</b> = Σ(demand − delivered); the peak is the max hourly shortfall.</li>
+        <li><b>RoCoF (island)</b> = ΔP · 50 / (2 · H · S<sub>base</sub>).</li>
+        <li><b>S<sub>base</sub></b> = the week's peak hourly demand in <b>MW</b> for the current profile (typically 100–115 MW). ΔP is in the same MW, so ΔP/S<sub>base</sub> is per-unit; H is in seconds. The value is shown next to the “Frequency” KPI (S = … MW).</li>
+        <li><b>H</b> = (3·hydro + 5·gas + 6·coal)/S<sub>base</sub> + 1,2 (synchronous condenser) + 1,0 (grid-forming battery), in seconds.</li>
+        <li><b>RoCoF (grid)</b> = ΔP · 50 / (2 · (H + 3,0) · 9000) — the inertia and size of the national system.</li>
+        <li><b>CO₂ intensity</b> = Σ(MWh × g/kWh) / delivered MWh; gas 400, coal 1000, imports 275, solar 45, wind 11, hydro 24.</li>
+        <li><b>Cost</b> = fuel + CO₂ × 80 €/t CO₂ + imports + unserved + synchronous condenser.</li>
+        <li><b>Fuel (without carbon)</b>: gas CHP <b>55 €/MWh</b> (≈3 €/GJ at 55 % efficiency), coal <b>35 €/MWh</b> (≈38 % efficiency).</li>
+        <li><b>Carbon price</b>: gas 400 g/kWh → +32 €/MWh; coal 1000 g/kWh → +80 €/MWh, at 80 €/t CO₂.</li>
+        <li>Imports: 120 €/MWh by day, 60 €/MWh at night (arbitrage); unserved 2000 €/MWh; synchronous condenser 2 €/MWh.</li>
+        <li><b>PM2.5</b> = 2,2 × mean coal MW + 0,35 × mean gas MW (imports do not pollute the city).</li>
+        <li><b>Land</b> = 1,8 ha/MWp PV + 1,2 ha/MW wind. <b>Water</b> = 1,8 m³/MWh coal + 0,7 gas.</li>
+        <li><b>Spinning reserve</b> = free capacity + battery + imports; below 10 % of demand is a risk.</li>
+      </ul>
+      <h3>Scenarios</h3>
+      <p>Baseline · Coal exit · Dunkelflaute · 100 % RES attempt (island, no gas and no imports — shows the price of independence).</p>
+    </div>
   </div>
 </div>
 
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=20"></script>
 <script src="icons.js?v=21"></script>
+<script src="i18n-dict.js?v=1"></script>
 <script src="ui-common.js?v=3"></script>
 <script src="motion.js?v=2"></script>
 <script src="city.js?v=30"></script>

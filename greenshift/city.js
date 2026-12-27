@@ -383,8 +383,9 @@ const KEY_EL={pvMW:'sPv',windMW:'sWind',hydroMW:'sHydro',chpMW:'sChp',coalMW:'sC
   v2g:'tV2g',dr:'tDr',dunkel:'tDunkel',syncon:'tSyn',arb:'tArb',gfm:'tGfm',gridMode:'tGrid',
   pvOn:null,windOn:null,hydroOn:null,chpOn:null,coalOn:null,bessOn:null};
 
+let curPreset=0;   // G5: the description shown after a language switch is the active scenario's
 function applyPreset(p){
-  const before={...state};
+  const before={...state}; curPreset=Math.max(0,PRESETS.indexOf(p));
   Object.assign(state,p.set);
   syncUI(); refresh();
   highlightChanges(before);
@@ -524,7 +525,9 @@ let RES=null, K=null, hourIdx=84;
 
 function recompute(){ RES=simulate(state); K=kpis(RES); }
 
-function fmt(v,d=0){return v.toLocaleString('bg-BG',{minimumFractionDigits:d,maximumFractionDigits:d});}
+/* G5 number contract: decimal comma, thousands always grouped, U+2212 minus, no "−0" */
+function fmt(v,d=0){if(!Number.isFinite(v))return '—';const k=Math.pow(10,d);if(Math.round(Math.abs(v)*k)===0)v=0;
+  return v.toLocaleString('bg-BG',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'}).replace(/^-/,'\u2212');}
 
 function setDelta(id,txt,good){const e=$(id);if(!e)return;e.textContent=txt||'';
   e.style.color=txt?(good?'var(--c-good)':'var(--c-bad)'):'var(--muted)';}
@@ -532,7 +535,7 @@ function setDelta(id,txt,good){const e=$(id);if(!e)return;e.textContent=txt||'';
 function renderMetrics(){
   $('#mUnserved').textContent=K.unPct<0.05?'0 %':fmt(K.unPct,1)+' %';
   GSStatus.set($('#mUnserved'),K.unPct>1?'crit':(K.unPct>0.1?'warn':'ok'));
-  $('#mUnservedSub').textContent=`пик ${fmt(K.peakUn,0)} MW · ${fmt(K.unMWh,0)} MWh`;
+  $('#mUnservedSub').textContent=`${lang==='bg'?'пик':'peak'} ${fmt(K.peakUn,0)} MW · ${fmt(K.unMWh,0)} MWh`;
   $('#mCo2').textContent=fmt(K.co2)+' g/kWh';
   GSStatus.set($('#mCo2'),K.co2>350?'crit':(K.co2>150?'warn':'ok'));
   $('#mRes').textContent=fmt(K.res)+' %';
@@ -541,13 +544,13 @@ function renderMetrics(){
   GSStatus.set($('#mRocof'),K.island
     ? (K.maxRocof>5?'crit':(K.maxRocof>2.5?'warn':'ok'))
     : (K.maxRocof>0.5?'warn':'ok'));
-  $('#mRocofSub').textContent=(K.island?'остров':'мрежа')+' • H '+fmt(K.inertia,1)+' s • S '+fmt(K.Sbase,0)+' MW';
+  $('#mRocofSub').textContent=(K.island?(lang==='bg'?'остров':'island'):(lang==='bg'?'мрежа':'grid'))+' • H '+fmt(K.inertia,1)+' s • S '+fmt(K.Sbase,0)+' MW';
   $('#mInertia').textContent=fmt(K.inertia,1)+' s';
   $('#mReserve').textContent=fmt(K.lowResH?100-K.lowResH/168*100:100,0)+' %';
   GSStatus.set($('#mReserve'),K.lowResH>84?'crit':(K.lowResH>24?'warn':'ok'));
-  $('#mReserveSub').textContent=K.lowResH+' ч под 10 %';
+  $('#mReserveSub').textContent=fmt(K.lowResH)+(lang==='bg'?' ч под 10 %':' h below 10 %');
   $('#mCurt').textContent=fmt(K.curtMWh,0)+' MWh';
-  $('#mCurtSub').textContent=fmt(K.curt,0)+' % от ВЕИ';
+  $('#mCurtSub').textContent=fmt(K.curt,0)+(lang==='bg'?' % от ВЕИ':' % of RES');
   GSStatus.set($('#mCurt'),K.curt>=20?'crit':(K.curt>=5?'warn':'ok'));   // G3 teaching bands, % of RES
   $('#mImport').textContent=fmt(K.impPct)+' %';
   $('#mPm').textContent=fmt(K.pm,0);
@@ -767,10 +770,11 @@ function renderScene(k){
   setLab('labCoal',h.coal,'MW');
   setLab('labGas',h.gas,'MW');
   const socPct2 = Math.round(clamp(h.soc / Math.max(state.bessOn?state.bessMWh*0.9:1,1),0,1)*100);
-  const bstate = !state.bessOn ? 'изкл'
-    : h.batt > 0.5 ? 'разрежда '+fmt(h.batt)+' MW'
-    : h.batt < -0.5 ? 'зарежда '+fmt(-h.batt)+' MW'
-    : socPct2===0 ? 'празна' : 'в покой';
+  const L2w=(bg,en)=>lang==='bg'?bg:en;
+  const bstate = !state.bessOn ? L2w('изкл.','off')
+    : h.batt > 0.5 ? L2w('разрежда ','discharging ')+fmt(h.batt)+' MW'
+    : h.batt < -0.5 ? L2w('зарежда ','charging ')+fmt(-h.batt)+' MW'
+    : socPct2===0 ? L2w('празна','empty') : L2w('в покой','idle');
   setLab('labBess', socPct2, '%');
   $('#labBess').textContent = socPct2+' % · '+bstate;
   $('#labBess').dataset.st = state.bessOn ? GSStatus.soc(socPct2) : 'ok';
@@ -819,7 +823,7 @@ function refresh(fromScrub){ sceneDirty=true;
 function bindRange(id,key,labelId,suffix){
   const inp=$('#'+id);
   inp.addEventListener('input',()=>{state[key]=+inp.value;
-    if(labelId)$('#'+labelId).textContent=inp.value;suffix||refresh();});
+    if(labelId)$('#'+labelId).textContent=fmt(+inp.value);suffix||refresh();});
 }
 function bindToggle(id,key){
   const inp=$('#'+id);
@@ -838,7 +842,7 @@ function syncUI(){
   $('#sEv').value=state.evShare;$('#vEv').textContent=state.evShare;
   $('#tV2g').checked=state.v2g;$('#tDr').checked=state.dr;$('#tDunkel').checked=state.dunkel;
   $$('#plantTogs input').forEach(i=>{const k=i.dataset.key;if(k)i.checked=!!state[k];});
-  $('#sSite').value=state.windSite;$('#vSite').textContent=state.windSite.toFixed(1);
+  $('#sSite').value=state.windSite;$('#vSite').textContent=fmt(state.windSite,1);
   $('#tSyn').checked=state.syncon;$('#tArb').checked=state.arb;$('#tGfm').checked=state.gfm;
   $$('#gmSeg button').forEach(b=>{const on=b.dataset.mode===state.gridMode;
     b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
@@ -891,7 +895,7 @@ function boot(){
   bindRange('sChp','chpMW','vChp');bindRange('sCoal','coalMW','vCoal');bindRange('sBess','bessMWh','vBess');
   bindRange('sImp','importCap','vImp');bindRange('sHp','hpShare','vHp');bindRange('sEv','evShare','vEv');
   $('#sSite').addEventListener('input',()=>{state.windSite=+$('#sSite').value;
-    $('#vSite').textContent=state.windSite.toFixed(1);refresh();});
+    $('#vSite').textContent=fmt(state.windSite,1);refresh();});
   bindToggle('tV2g','v2g');bindToggle('tDr','dr');bindToggle('tDunkel','dunkel');bindToggle('tSyn','syncon');bindToggle('tArb','arb');
   $('#sCoal').addEventListener('input',()=>{
     if(+$('#sCoal').value>0&&!state.coalOn){state.coalOn=true;
@@ -910,7 +914,7 @@ function boot(){
     b.textContent=lang==='bg'?PRESETS[idx].bg:PRESETS[idx].en;
     b.addEventListener('click',()=>applyPreset(PRESETS[idx]));
   });
-  $$('#wxSeg button').forEach(b=>b.addEventListener('click',()=>{state.tempOffset=+b.dataset.t;refresh();}));
+  $$('#wxSeg button').forEach(b=>b.addEventListener('click',()=>{state.tempOffset=+b.dataset.t;syncUI();refresh();}));   // G5: syncUI moves the highlight
   $$('#gmSeg button').forEach(b=>b.addEventListener('click',()=>{state.gridMode=b.dataset.mode;syncUI();refresh();}));
   bindToggle('tGfm','gfm');
   $('#btnPin').addEventListener('click',()=>{pin={txt:`${fmt(K.unPct,1)}% · ${fmt(K.co2)} g · ${fmt(K.cost)} €/MWh`,
@@ -924,7 +928,9 @@ function boot(){
     PRESET_BTNS.forEach((b,idx)=>{b.textContent=lang==='bg'?PRESETS[idx].bg:PRESETS[idx].en;
       b.dataset.tip=lang==='bg'?'preset'+idx:'preset'+idx;});
     $$('[data-k3]').forEach(e=>{const v=lang==='bg'?BG[e.dataset.k3]:EN[e.dataset.k3];if(v!=null)e.textContent=v;});
-    const d=$('#presetDesc'); if(d)d.textContent=lang==='bg'?PRESETS[0].d_bg:PRESETS[0].d_en;
+    const d=$('#presetDesc'); if(d)d.textContent=lang==='bg'?PRESETS[curPreset].d_bg:PRESETS[curPreset].d_en;
+    $$('#helpModal [data-lang]').forEach(e=>{e.hidden=e.dataset.lang!==lang;});
+    $('#helpTitle').textContent=lang==='bg'?'GreenShift · Ниво 2 — Град':'GreenShift · Level 2 — City';
     document.documentElement.lang=lang;refresh();});
 
   $('#fullBtn').addEventListener('click',()=>document.body.classList.toggle('present'));

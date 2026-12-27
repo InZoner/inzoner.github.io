@@ -525,9 +525,27 @@
 
 <footer class="src">Данни: PVGIS (JRC/ЕС), средно 2005–2016 по час за всеки град · цени в евро · CO₂ 275 g/kWh · V2G модел по Amber × BYD (ARENA) · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md). Икони: It-s-Sam/energy-icons — MIT (icons-LICENSE.txt).</span></footer>
 
+<div id="helpModal" class="modal" hidden>
+  <div class="modalbg"></div>
+  <div class="modalbox" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modalhead"><h2 id="helpTitle">GreenShift · Ниво 1 — Дом</h2><button id="helpClose" class="chip icon i-x" aria-label="Затвори"></button></div>
+    <div class="modalbody" data-lang="bg">
+      <p>Изключи всичко („Гол дом“) и включвай системите една по една.</p>
+      <p>ⓘ до всяка стойност обяснява. „Запомни това“ запазва конфигурация за сравнение. Бутонът с връзка копира линк.</p>
+      <p>Бутонът с рамка включва режим за проектор; Esc го изключва.</p>
+    </div>
+    <div class="modalbody" data-lang="en" hidden>
+      <p>Switch everything off (“Bare home”) and turn the systems on one at a time.</p>
+      <p>ⓘ next to each value explains it. “Pin this” keeps a configuration for comparison. The link button copies a link.</p>
+      <p>The frame button turns on projector mode; Esc leaves it.</p>
+    </div>
+  </div>
+</div>
+
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=20"></script>
 <script src="icons.js?v=21"></script>
+<script src="i18n-dict.js?v=1"></script>
 <script src="ui-common.js?v=3"></script>
 <script src="motion.js?v=2"></script>
 <script src="app.js?v=29"></script>

@@ -104,7 +104,7 @@ function copOf(Tout,water,source,emitter){
   if(source==='air'&&Tout>-2&&Tout<5) eta*=0.85;   // defrost penalty around 0–4°C
   return Math.max(1.2,eta*Tc/(Tc-Te));
 }
-const H_FOR=[300,200,140,85], INS_LABEL=['лоша','средна','добра','санирана'];
+const H_FOR=[300,200,140,85], INS_LABEL=['лоша','средна','добра','санирана'], INS_LABEL_EN=['poor','average','good','retrofitted'];
 
 /* ---------- wind ---------- */
 function windPower(ws10,rated,terrain){
@@ -246,9 +246,13 @@ function recompute(){
 }
 
 /* ---------- formatting ---------- */
-const fmt=(v,d=0)=>v.toLocaleString('bg-BG',{minimumFractionDigits:d,maximumFractionDigits:d});
+/* G5 number contract: BG decimal comma, thousands always grouped (bg-BG CLDR skips 4-digit groups, so
+   'always' is explicit), typographic minus U+2212, and no "−0,0" (values that round to zero print as zero). */
+const fmt=(v,d=0)=>{if(!Number.isFinite(v))return '—';const k=Math.pow(10,d);if(Math.round(Math.abs(v)*k)===0)v=0;
+  return v.toLocaleString('bg-BG',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'}).replace(/^-/,'\u2212');};
+const tr=(bg,en)=>(typeof lang!=='undefined'&&lang==='en')?en:bg;
 const eur=(v,d=0)=>fmt(v,d)+' €';
-const fmtK=v=>{const a=Math.abs(v);return a>=1000?fmt(v/1000,1)+' хил':fmt(v,0);};
+const fmtK=v=>fmt(v,0);   // G5: full grouped figure ("7 424 kWh"); the old "7,4 хил kWh" broke the unit contract
 
 /* ---------- capex ---------- */
 function capex(){
@@ -277,18 +281,18 @@ function renderMetrics(){
   $('#mSelfsuf').textContent=fmt(Y.selfsuf,0)+'%';
   $('#mSelfcon').textContent=fmt(Y.selfcon,0)+'%';
   $('#mBill').textContent=eur(Y.bill);
-  $('#mCo2').textContent=fmt(Y.co2/1000,1)+' т';
+  $('#mCo2').textContent=fmt(Y.co2/1000,1)+' '+tr('т','t');
   $('#mComfort').textContent=fmt(Y.comfort,1)+'%';
   GSStatus.set($('#mComfort'),Y.comfort<95?'crit':Y.comfort<99.5?'warn':'ok');
   $('#mV2h').textContent=fmtK(Y.evDis)+' / '+fmtK(Y.v2gEnergy)+' kWh';
   $('#mImp').textContent=fmtK(Y.imp)+' kWh';
   $('#mExp').textContent=fmtK(Y.exp+Y.v2gEnergy)+' kWh';
   const dB=Y.bill-BASE.bill,dC=(Y.co2-BASE.co2)/1000,dS=Y.selfsuf-BASE.selfsuf;
-  if(Math.abs(dB)>1)setDelta($('#dBill'),(dB<0?'−':'+')+eur(Math.abs(dB))+' спр. гол дом',dB<0); else $('#dBill').textContent='= колкото гол дом';
-  if(Math.abs(dC)>0.02)setDelta($('#dCo2'),(dC<0?'−':'+')+fmt(Math.abs(dC),1)+' т',dC<0); else $('#dCo2').textContent='';
+  if(Math.abs(dB)>1)setDelta($('#dBill'),(dB<0?'−':'+')+eur(Math.abs(dB))+tr(' спр. гол дом',' vs bare home'),dB<0); else $('#dBill').textContent=tr('= колкото гол дом','= same as bare home');
+  if(Math.abs(dC)>0.02)setDelta($('#dCo2'),(dC<0?'−':'+')+fmt(Math.abs(dC),1)+' '+tr('т','t'),dC<0); else $('#dCo2').textContent='';
   setDelta($('#dSelfsuf'),(dS>0.5?'+':dS<-0.5?'−':'')+fmt(Math.abs(dS),0)+'%',dS>0);
   if(Y.evChg>1||Y.v2gEnergy>1||Y.evDis>1){
-    const parts=['заряд '+eur(Y.evCost)+'/г'];
+    const parts=[tr('заряд ','charging ')+eur(Y.evCost)+'/'+tr('г','y')];
     if(Y.evDis>1)parts.push('V2H '+eur(Y.v2hSave));
     if(Y.v2gEnergy>1)parts.push('V2G '+eur(Y.v2gRevenue));
     setDelta($('#dV2h'),parts.join(' · '),(Y.v2hSave+Y.v2gRevenue)>Y.evCost);
@@ -298,7 +302,7 @@ function renderMetrics(){
   if(state.capex){
     const e=economics();
     $('#mCapex').textContent=eur(e.inv);
-    $('#mPayback').textContent=isFinite(e.payback)?fmt(e.payback,1)+' г':'—';
+    $('#mPayback').textContent=isFinite(e.payback)?fmt(e.payback,1)+' '+tr('г','y'):tr('няма','never');
     $('#mNpv').textContent=eur(e.npv);
     $('#mRoi').textContent=fmt(e.roi,0)+'%';
   }
@@ -316,7 +320,7 @@ function updateLive(){
   $('#lHp').textContent=fmt(hp,1)+' kW';$('#lLoad').textContent=fmt(load,1)+' kW';
   $('#lImp').textContent=fmt(gI,1)+' kW';$('#lExp').textContent=fmt(gE,1)+' kW';
   $('#lV2h').textContent=fmt(cur.v2h,1)+' kW';$('#lV2g').textContent=fmt(v2g,1)+' kW';
-  const ld=localDate(i0),mn=['ян','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'];
+  const ld=localDate(i0),mn=lang==='en'?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:['ян','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'];
   $('#nowDate').textContent=`${ld.d} ${mn[ld.mo]} 2020`;
   $('#nowHod').textContent=String(ld.h).padStart(2,'0')+':00';
   GSClock.set(ld.h,ld.d,ld.mo,lang);
@@ -354,34 +358,34 @@ function renderScene(i0){
     `rgba(${(40+215*pf)|0},${(90+150*pf)|0},${(140+60*pf)|0},1)`:'url(#pvG)'));
   const wOn=sys.wind&&state.windKw>0;
   $('#windUnit').style.opacity=wOn?1:0.2;
-  $('#windTxt').textContent=wOn?(cur.wind>0?cur.wind.toFixed(2)+' kW':'0.00 kW · тихо'):'—';
+  $('#windTxt').textContent=wOn?(cur.wind>0?fmt(cur.wind,2)+' kW':fmt(0,2)+' kW · '+tr('тихо','calm')):tr('изкл.','off');
   $('#hpUnit').style.opacity=sys.hp?1:0;$('#hpOffIcon').style.opacity=sys.hp?0:1;
   $('#boreholes').style.opacity=(sys.hp&&state.source==='ground')?1:0;
   const Tout=CITY[state.city].t[i0]/10;
   if(sys.hp){const c=copOf(Tout,false,state.source,state.emitter);
-    $('#hpCop').textContent='COP '+c.toFixed(1);$('#hpCop').style.color='#7fe0a8';
+    $('#hpCop').textContent='COP '+fmt(c,1);$('#hpCop').style.color='#7fe0a8';
     if(cur.hp>0.05){fanRot+=cur.hp*7;$('#hpBlades').setAttribute('transform',`rotate(${fanRot} 284 298)`);}}
-  else{$('#hpCop').textContent='COP 1.0';$('#hpCop').style.color='#ffb020';}
-  $('#groundTempTxt').textContent=state.source==='ground'?GROUND_T.toFixed(1)+' °C':Tout.toFixed(1)+' °C';
+  else{$('#hpCop').textContent='COP '+fmt(1,1);$('#hpCop').style.color='#ffb020';}
+  $('#groundTempTxt').textContent=state.source==='ground'?fmt(GROUND_T,1)+' °C':fmt(Tout,1)+' °C';
   const bOn=sys.batt&&state.battKwh>0;
   $('#battUnit').style.opacity=bOn?1:0.22;
   const bp=bOn?clamp(cur.soc/Math.max(1,state.battKwh)*100,0,100):0;
   $$('#battCells .bc').forEach((c,k)=>c.setAttribute('opacity',bp>=(k+1)*25-8?1:0.12));
-  $('#battTxt').textContent=bOn?bp.toFixed(0)+'%':'—';
+  $('#battTxt').textContent=bOn?fmt(bp,0)+'%':tr('изкл.','off');
   const eOn=sys.ev, home=state.evHome||!((state.awayStart<=state.awayEnd)?(ld.h>=state.awayStart&&ld.h<state.awayEnd):(ld.h>=state.awayStart||ld.h<state.awayEnd));
   $('#evGroup').style.opacity=eOn?(home?1:0.4):0.15;
-  const evFlow=Y.evFlow[i0]||0, evPct=cur.ev.toFixed(0)+'%';
+  const evFlow=Y.evFlow[i0]||0, evPct=fmt(cur.ev,0)+'%';
   let evState='';
-  if(eOn){ if(!home) evState=' · навън';
-    else if(cur.v2g>0.05) evState=' · → мрежа';
-    else if(evFlow>0.05) evState=' · → дом';
-    else if(evFlow<-0.05) evState=' · ← заряд'; }
-  $('#evTxt').textContent=eOn?('EV '+evPct+evState):'EV —';
+  if(eOn){ if(!home) evState=' · '+tr('навън','away');
+    else if(cur.v2g>0.05) evState=' · → '+tr('мрежа','grid');
+    else if(evFlow>0.05) evState=' · → '+tr('дом','home');
+    else if(evFlow<-0.05) evState=' · ← '+tr('заряд','charging'); }
+  $('#evTxt').textContent=eOn?('EV '+evPct+evState):'EV '+tr('изкл.','off');
   $('#evCable').setAttribute('opacity',(eOn&&home&&state.v2h)?0.9:0);
   const gt=$('#gridTxt');
-  if(cur.imp<0.05&&cur.exp<0.05){gt.textContent='—';gt.style.color='';}
-  else if(cur.imp>=cur.exp){gt.textContent='внос '+cur.imp.toFixed(1)+' kW';gt.style.color='#ff8a8d';}
-  else{gt.textContent='износ '+cur.exp.toFixed(1)+' kW';gt.style.color='#7fe0a8';}
+  if(cur.imp<0.05&&cur.exp<0.05){gt.textContent=fmt(0,1)+' kW';gt.style.color='';}
+  else if(cur.imp>=cur.exp){gt.textContent=tr('внос ','import ')+fmt(cur.imp,1)+' kW';gt.style.color='#ff8a8d';}
+  else{gt.textContent=tr('износ ','export ')+fmt(cur.exp,1)+' kW';gt.style.color='#7fe0a8';}
 }
 
 /* ---------- particles ----------
@@ -500,10 +504,10 @@ function renderSeasonChart(){
 function renderMissions(){
   const e=economics();
   const ms=[
-    {t:'Пиков внос ≈ 0 (18–22)',ok:Y.peakImp<5,d:Math.round(Y.peakImp)+' kWh/г'},
-    {t:'Зимен внос −40% спрямо гол дом',ok:Y.winterImp<BASE.winterImp*0.6,d:Math.round(Y.winterImp)+' срещу '+Math.round(BASE.winterImp)+' kWh'},
-    {t:'Автономност ≥ 80% при PV ≤ 8 kWp',ok:Y.selfsuf>=80&&state.pvKwp<=8,d:fmt(Y.selfsuf,0)+'% · '+state.pvKwp+' kWp'},
-    {t:'Сметка под 100 €/г',ok:Y.bill<100,d:eur(Y.bill)}
+    {t:tr('Пиков внос ≈ 0 (18–22)','Peak import ≈ 0 (18–22)'),ok:Y.peakImp<5,d:fmt(Y.peakImp,0)+' kWh/'+tr('г','y')},
+    {t:tr('Зимен внос −40% спрямо гол дом','Winter import −40% vs bare home'),ok:Y.winterImp<BASE.winterImp*0.6,d:fmt(Y.winterImp,0)+tr(' срещу ',' vs ')+fmt(BASE.winterImp,0)+' kWh'},
+    {t:tr('Автономност ≥ 80% при PV ≤ 8 kWp','Self-sufficiency ≥ 80% with PV ≤ 8 kWp'),ok:Y.selfsuf>=80&&state.pvKwp<=8,d:fmt(Y.selfsuf,0)+'% · '+fmt(state.pvKwp,state.pvKwp%1?1:0)+' kWp'},
+    {t:tr('Сметка под 100 €/г','Bill under 100 €/y'),ok:Y.bill<100,d:eur(Y.bill)}
   ];
   $('#mcards').innerHTML=ms.map(m=>`<div class="mcard ${m.ok?'ok':'bad'}"><div class="mt">${m.ok?'✓':'○'} ${m.t}</div><div class="md">${m.d}</div></div>`).join('');
 }
@@ -512,14 +516,14 @@ function renderMissions(){
 let pin=null;
 function renderCompare(){
   const el=$('#cmpBody');
-  if(!pin){el.innerHTML='Запомни конфигурация, после промени нещо — ще видиш разликата.';return;}
+  if(!pin){el.textContent=tr('Запомни конфигурация, после промени нещо — ще видиш разликата.','Pin a configuration, then change something — you will see the difference.');return;}
   const d=(a,b)=>b-a;
   const bill=d(pin.bill,Y.bill),co2=d(pin.co2,Y.co2/1000),suf=d(pin.suf,Y.selfsuf);
-  const f=(v,d)=> (v>0?'+':'−')+fmt(Math.abs(v),d);
-  el.innerHTML=`<span class="cmpchip">${eur(pin.bill)} · ${fmt(pin.suf,0)}% · ${fmt(pin.co2,1)} т</span>
-    <span class="cmpdelta ${bill<0?'good':'bad'}">сметка ${f(bill,0)} €</span>
-    <span class="cmpdelta ${suf>0?'good':'bad'}">автон. ${f(suf,0)}%</span>
-    <span class="cmpdelta ${co2<0?'good':'bad'}">CO₂ ${f(co2,1)} т</span>`;
+  const f=(v,d)=>{const t=fmt(Math.abs(v),d);return (/^0(,0+)?$/.test(t)?'±':v>0?'+':'−')+t;};   // G5: no "−0"
+  el.innerHTML=`<span class="cmpchip">${eur(pin.bill)} · ${fmt(pin.suf,0)}% · ${fmt(pin.co2,1)} ${tr('т','t')}</span>
+    <span class="cmpdelta ${bill<0?'good':'bad'}">${tr('сметка','bill')} ${f(bill,0)} €</span>
+    <span class="cmpdelta ${suf>0?'good':'bad'}">${tr('автон.','self-suff.')} ${f(suf,0)}%</span>
+    <span class="cmpdelta ${co2<0?'good':'bad'}">CO₂ ${f(co2,1)} ${tr('т','t')}</span>`;
 }
 
 /* ---------- tooltips ---------- */
@@ -646,9 +650,9 @@ function syncUI(){
   $('#nPvCost').value=state.pvCost;$('#nBattCost').value=state.battCost;$('#nHpCost').value=state.hpCost;
   $('#nV2gCost').value=state.v2gCost;$('#nWindCost').value=state.windCost;$('#nWear').value=state.wear;
   // labels
-  $('#vPv').textContent=state.pvKwp;$('#vWind').textContent=state.windKw.toFixed(1);
+  $('#vPv').textContent=fmt(state.pvKwp,state.pvKwp%1?1:0);$('#vWind').textContent=fmt(state.windKw,1);
   $('#vBatt').textContent=state.battKwh;$('#vEv').textContent=state.evKwh;$('#vV2g').textContent=state.v2gShare;
-  $('#vIns').textContent=INS_LABEL[state.ins];$('#vTset').textContent=state.tset;
+  $('#vIns').textContent=tr(INS_LABEL[state.ins],INS_LABEL_EN[state.ins]);$('#vTset').textContent=state.tset;
   $('#vPeakS').textContent=state.peakStart;$('#vPeakE').textContent=state.peakEnd;
   $('#vKm').textContent=state.evKm;$('#vAwayS').textContent=state.awayStart;$('#vAwayE').textContent=state.awayEnd;
   $('#vMinSoc').textContent=state.evMinSoc;
@@ -663,8 +667,9 @@ const PRESETS_L1=[
   {set:{pvKwp:12,battKwh:0,evKwh:60,v2gShare:50,v2h:false,v2g:false,tou:true,netMeter:false,peakStart:18,peakEnd:22,tset:21,ins:2,city:'lovech',stress:false,hour:3996},
    sys:{pv:true,wind:false,hp:false,batt:false,ev:false}}
 ];
+let lastPresetL1=null;
 function applyPresetL1(i){
-  const p=PRESETS_L1[i];
+  const p=PRESETS_L1[i]; lastPresetL1=i;
   Object.assign(state,p.set); Object.assign(state.sys,p.sys);
   const sc=$('#scrub'); if(sc)sc.value=state.hour;
   syncUI(); refreshAll();
@@ -673,16 +678,19 @@ function applyPresetL1(i){
 
 function bindUI(){
   $$('.presetbtn').forEach((b,i)=>b.addEventListener('click',()=>applyPresetL1(i)));
-  const num=(id,key)=>{const el=$(id);if(el)el.addEventListener('input',()=>{state[key]=parseFloat(el.value)||0;refreshAll();});};
+  const num=(id,key)=>{const el=$(id);if(!el)return;
+    const lim=v=>{const lo=el.min===''?-Infinity:+el.min,hi=el.max===''?Infinity:+el.max;return Math.min(hi,Math.max(lo,v));};
+    el.addEventListener('input',()=>{const v=parseFloat(el.value);if(!Number.isFinite(v))return;state[key]=lim(v);refreshAll();});
+    el.addEventListener('change',()=>{if(+el.value!==state[key])el.value=state[key];});};   // G5: out-of-range input is clamped, the field shows the value used
   const rng=(id,key,lab,dec0)=>{const el=$(id);if(!el)return;
-    el.addEventListener('input',()=>{state[key]=parseFloat(el.value);if(lab)$(lab).textContent=dec0?state[key]:state[key].toFixed(1);refreshAll();});};
+    el.addEventListener('input',()=>{state[key]=parseFloat(el.value);if(lab)$(lab).textContent=dec0?fmt(state[key],state[key]%1?1:0):fmt(state[key],1);refreshAll();});};
   rng('#sPv','pvKwp','#vPv',1);rng('#sWind','windKw','#vWind');rng('#sBatt','battKwh','#vBatt',1);
   rng('#sEv','evKwh','#vEv',1);rng('#sV2g','v2gShare','#vV2g',1);
   rng('#sIns','ins',null,1);rng('#sTset','tset','#vTset',1);
   rng('#sPeakS','peakStart','#vPeakS',1);rng('#sPeakE','peakEnd','#vPeakE',1);
   rng('#sKm','evKm','#vKm',1);rng('#sAwayS','awayStart','#vAwayS',1);rng('#sAwayE','awayEnd','#vAwayE',1);
   rng('#sMinSoc','evMinSoc','#vMinSoc',1);
-  $('#sIns').addEventListener('input',()=>$('#vIns').textContent=INS_LABEL[state.ins]);
+  $('#sIns').addEventListener('input',()=>$('#vIns').textContent=tr(INS_LABEL[state.ins],INS_LABEL_EN[state.ins]));
   num('#nPeak','peak');num('#nOff','off');num('#nFlat','flat');num('#nExport','exp');
   num('#nPvCost','pvCost');num('#nBattCost','battCost');num('#nHpCost','hpCost');
   num('#nV2gCost','v2gCost');num('#nWindCost','windCost');num('#nWear','wear');
@@ -712,7 +720,11 @@ function bindUI(){
   $$('.spd').forEach(b=>b.addEventListener('click',()=>{state.speed=+b.dataset.h;$$('.spd').forEach(x=>x.classList.remove('active'));b.classList.add('active');}));
   $('#months').innerHTML=['ян','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'].map(n=>`<span>${n}</span>`).join('');
   $('#langBtn').addEventListener('click',toggleLang);
-  $('#helpBtn').addEventListener('click',()=>alert('GreenShift · Ниво 1 — Дом\n\nИзключи всичко („Гол дом“) и включвай системите една по една.\nⓘ до всяка стойност обяснява. „Запомни това“ запазва конфигурация за сравнение. Бутонът с връзка копира линк.\nБутонът с рамка включва режим за проектор.'));
+  // G5: in-page dialog instead of a blocking, Bulgarian-only alert(); Esc / backdrop close it (ui-common.js)
+  $('#helpBtn').addEventListener('click',()=>{$$('#helpModal [data-lang]').forEach(e=>{e.hidden=e.dataset.lang!==lang;});
+    $('#helpTitle').textContent=lang==='bg'?'GreenShift · Ниво 1 — Дом':'GreenShift · Level 1 — Home';
+    $('#helpClose').setAttribute('aria-label',lang==='bg'?'Затвори':'Close');$('#helpModal').hidden=false;$('#helpClose').focus();});
+  $('#helpClose').addEventListener('click',()=>{$('#helpModal').hidden=true;$('#helpBtn').focus();});
   $('#fullBtn').addEventListener('click',togglePresent);
   $('#exitPresent').addEventListener('click',togglePresent);
   tipEl=$('#tip');
@@ -771,7 +783,9 @@ const LANG={en:{presets:'Ready scenarios',pL1a:'Winter evening, heat pump',pL1b:
 const ORIG={};let lang='bg';
 function toggleLang(){lang=lang==='bg'?'en':'bg';$('#langBtn').textContent=lang==='bg'?'EN':'BG';
   $$('[data-k]').forEach(el=>{const k=el.dataset.k;el.textContent=(lang==='en'&&LANG.en[k])?LANG.en[k]:(ORIG[k]||el.textContent);});
-  hideTip();}
+  document.documentElement.lang=lang;   // G5: ui-common (clock, axis, a11y names) reads the page language from here
+  const d=$('#presetDesc'); if(d&&lastPresetL1!=null)d.textContent=(TIPS[lang]||TIPS.bg)['preset'+lastPresetL1];
+  hideTip();refreshAll();}
 const seedI18n=()=>$$('[data-k]').forEach(el=>ORIG[el.dataset.k]=el.textContent);
 
 /* ---------- boot ---------- */

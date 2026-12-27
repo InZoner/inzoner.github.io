@@ -731,3 +731,12 @@ body.present .slabel{font-size:14px;line-height:19px}
     border-top:1px solid var(--c-rule);background:var(--c-surface);padding:var(--s-2) var(--s-3)}
   .bgscene .socbars .socbar{flex:1;min-width:0}
 }
+
+/* ---------- G5 (e2e findings) ---------- */
+/* a [hidden] element stays hidden even when a component rule sets display (L1 CAPEX row showed four "—") */
+[hidden]{display:none!important}
+/* big KPI figures: Spectral's tall glyph box overflowed the 1.0 line box by 9–11 px (scrollHeight > clientHeight);
+   a baseline flex row keeps the figure inside its box without changing its size or position */
+.metrics .m.big .mval{display:flex;align-items:baseline}
+.metrics .m.big .mval>.u,.metrics .m.big .mval>.sp{white-space:pre}
+.metrics .m.big .mval .u{position:relative;top:-.15em;vertical-align:baseline}

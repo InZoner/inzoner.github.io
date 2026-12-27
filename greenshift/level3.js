@@ -5,7 +5,11 @@
 "use strict";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const fmt = (v, d = 0) => v.toLocaleString('bg-BG', { minimumFractionDigits: d, maximumFractionDigits: d });
+/* G5 number contract: decimal comma, thousands always grouped, U+2212 minus, no "−0" */
+const fmt = (v, d = 0) => { if(!Number.isFinite(v))return '—';const k=Math.pow(10,d);if(Math.round(Math.abs(v)*k)===0)v=0;
+  return v.toLocaleString('bg-BG',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'}).replace(/^-/,'\u2212');};
+const tr = (bg, en) => (typeof lang !== 'undefined' && lang === 'en') ? en : bg;   // G5: runtime strings follow the language
+const fmtCap = (key, v) => (key === 'year' || key === 'exitYear') ? String(v) : fmt(v, (key === 'solarGW' || key === 'battGWh') ? 1 : 0);
 const N = 8760, SIM = window.SIM, BG = window.BG;
 
 /* ---------- PVGIS: mean solar + wind profiles ---------- */
@@ -344,26 +348,26 @@ function renderMetrics() {
   const st = state;
   $('#mCo2').textContent = fmt(K.co2) + ' g/kWh';
   GSStatus.set($('#mCo2'), K.co2 > 250 ? 'crit' : (K.co2 > 100 ? 'warn' : 'ok'));
-  $('#mCo2Sub').textContent = fmt(K.genTWh, 0) + ' TWh доставено · зимен пик ' + fmt(K.winterPeak, 0) + ' MW';
+  $('#mCo2Sub').textContent = fmt(K.genTWh, 0) + tr(' TWh доставено · зимен пик ', ' TWh delivered · winter peak ') + fmt(K.winterPeak, 0) + ' MW';
   $('#mRes').textContent = fmt(K.res) + ' %';
-  $('#mResSub').textContent = fmt(K.curtTWh, 2) + ' TWh отрязано';
+  $('#mResSub').textContent = fmt(K.curtTWh, 2) + tr(' TWh отрязано', ' TWh curtailed');
   { const curtPct = K.curtTWh / Math.max(K.genTWh * K.res / 100, 1e-6) * 100;   // G3 teaching bands, % of RES
     GSStatus.set($('#mResSub'), curtPct >= 20 ? 'crit' : curtPct >= 5 ? 'warn' : 'ok'); }
   $('#mNuc').textContent = fmt(K.nucPct) + ' %';
-  $('#mNucSub').textContent = fmt(K.genTWh * K.nucPct / 100, 0) + ' TWh · 2×1000 MW' + (st.smrMW ? ' + ' + st.smrMW + ' MW SMR' : '');
+  $('#mNucSub').textContent = fmt(K.genTWh * K.nucPct / 100, 0) + ' TWh · 2×' + fmt(1000) + ' MW' + (st.smrMW ? ' + ' + fmt(st.smrMW) + ' MW SMR' : '');
   $('#mUnserved').textContent = K.unPct < 0.05 ? '0 %' : fmt(K.unPct, 2) + ' %';
   GSStatus.set($('#mUnserved'), K.unPct > 1 ? 'crit' : (K.unPct > 0.1 ? 'warn' : 'ok'));
-  $('#mUnservedSub').textContent = `пик ${fmt(K.peakUn, 0)} MW · ${fmt(K.unTWh, 2)} TWh`;
+  $('#mUnservedSub').textContent = `${tr('пик', 'peak')} ${fmt(K.peakUn, 0)} MW · ${fmt(K.unTWh, 2)} TWh`;
   $('#mCost').textContent = fmt(K.cost) + ' €/MWh';
-  $('#mCostSub').textContent = fmt(K.carbonShare, 0) + ' % от цената е CO₂';
+  $('#mCostSub').textContent = fmt(K.carbonShare, 0) + tr(' % от цената е CO₂', ' % of the price is CO₂');
   $('#mCoal').textContent = fmt(K.coalTWh, 1) + ' TWh';
   $('#mCoalSub').textContent = lang === 'bg' ? K.coalStatus.bg : K.coalStatus.en;
   GSStatus.set($('#mCoalSub'), K.coalStatus.retired ? 'ok' : 'warn');
   $('#mTrade').textContent = fmt(K.expTWh, 1) + ' / ' + fmt(K.impTWh, 1) + ' TWh';
-  $('#mTradeSub').textContent = (K.tradeBal >= 0 ? '+' : '') + fmt(K.tradeBal, 1) + ' TWh нетно';
+  $('#mTradeSub').textContent = (K.tradeBal >= 0 ? '+' : '') + fmt(K.tradeBal, 1) + tr(' TWh нетно', ' TWh net');
   $('#mRocof').textContent = fmt(K.rocof, 2) + ' Hz/s';
   GSStatus.set($('#mRocof'), K.rocof > 1.5 ? 'crit' : (K.rocof > 0.8 ? 'warn' : 'ok'));
-  $('#mRocofSub').textContent = 'S ' + fmt(MEAN_MW, 0) + ' MW · загуба 1000 MW';
+  $('#mRocofSub').textContent = 'S ' + fmt(MEAN_MW, 0) + ' MW · ' + tr('загуба ', 'loss ') + fmt(1000) + ' MW';
   $('#mPm').textContent = fmt(K.dust, 0) + ' t';
   $('#mLand').textContent = fmt(K.land, 0) + ' ha';
   $('#mWater').textContent = fmt(K.water, 0) + ' m³';
@@ -437,24 +441,24 @@ function renderScene(k) {
   /* SoC ленти: ПАВЕЦ и батерии поотделно */
   const capP = pshCapMWh(state) || 1, capB = battCapMWh(state) || 1;
   const pctP = clamp(h.soc / capP * 100, 0, 100), pctB = clamp((h.socB || 0) / capB * 100, 0, 100);
-  const word = (v, cap) => !cap ? '—' : v > 1 ? 'разрежда' : v < -1 ? 'зарежда' : 'в покой';
+  const word = (v, cap) => !cap ? tr('изкл.', 'off') : v > 1 ? tr('разрежда', 'discharging') : v < -1 ? tr('зарежда', 'charging') : tr('в покой', 'idle');
   const stP = word(h.batt, state.psh ? capP : 0), stB = word(h.battF || 0, state.battGWh ? capB : 0);
   $('#fillPsh').style.width = pctP.toFixed(0) + '%';
   /* G3: the bar keeps the node's identity hue; urgency is the --st-* scale on the row + a marked word */
-  const depleted = (el) => { const s = document.createElement('span'); s.className = 'st st-crit'; s.textContent = 'изтощена'; el.append(' · ', s); };
+  const depleted = (el) => { const s = document.createElement('span'); s.className = 'st st-crit'; s.textContent = tr('изтощена', 'depleted'); el.append(' · ', s); };
   $('#fillPsh').style.background = TYPE_COLOR.hydro;
   $('#txtPsh').textContent = state.psh
-    ? (Math.abs(h.batt) > 1 ? stP + ' ' + fmt(Math.abs(h.batt)) + ' MW' : Math.round(pctP) + ' % · в покой')
-    : 'изкл.';
+    ? (Math.abs(h.batt) > 1 ? stP + ' ' + fmt(Math.abs(h.batt)) + ' MW' : fmt(pctP) + ' % · ' + tr('в покой', 'idle'))
+    : tr('изкл.', 'off');
   if (state.psh && Math.abs(h.batt) > 1 && pctP < 2) depleted($('#txtPsh'));
   $('#fillPsh').closest('.socbar').dataset.st = state.psh ? GSStatus.soc(pctP) : 'ok';
   $('#fillBatt').style.width = pctB.toFixed(0) + '%';
   $('#fillBatt').style.background = TYPE_COLOR.battery;
   const flowB = Math.abs(h.battF || 0) > 1;
   $('#txtBatt').textContent = state.battGWh
-    ? (flowB ? stB + ' ' + fmt(Math.abs(h.battF)) + ' MW' + (pctB < 2 ? '' : ' · ' + Math.round(pctB) + ' %')
-      : Math.round(pctB) + ' % · в покой')
-    : '0 GWh';
+    ? (flowB ? stB + ' ' + fmt(Math.abs(h.battF)) + ' MW' + (pctB < 2 ? '' : ' · ' + fmt(pctB) + ' %')
+      : fmt(pctB) + ' % · ' + tr('в покой', 'idle'))
+    : fmt(0) + ' GWh';
   if (state.battGWh && flowB && pctB < 2) depleted($('#txtBatt'));
   $('#fillBatt').closest('.socbar').dataset.st = state.battGWh ? GSStatus.soc(pctB) : 'ok';
   $('#socbars').classList.toggle('busy', Math.abs(h.batt) > 1 || Math.abs(h.battF || 0) > 1);
@@ -623,12 +627,12 @@ function refresh() {
 function syncUI() {
   $('#sYear').value = state.year; $('#vYear').textContent = state.year;
   $('#sExit').value = state.exitYear; $('#vExit').textContent = state.exitYear;
-  $('#sImp').value = state.impCap; $('#vImp').textContent = state.impCap;
-  $('#sHp').value = state.hpShare; $('#vHp').textContent = state.hpShare;
-  $('#sSolar').value = state.solarGW; $('#vSolar').textContent = state.solarGW.toFixed(1);
-  $('#sWind').value = state.windMW; $('#vWind').textContent = state.windMW;
-  $('#sBatt').value = state.battGWh; $('#vBatt').textContent = state.battGWh.toFixed(1);
-  $('#sSmr').value = state.smrMW; $('#vSmr').textContent = state.smrMW;
+  $('#sImp').value = state.impCap; $('#vImp').textContent = fmtCap('impCap', state.impCap);
+  $('#sHp').value = state.hpShare; $('#vHp').textContent = fmtCap('hpShare', state.hpShare);
+  $('#sSolar').value = state.solarGW; $('#vSolar').textContent = fmtCap('solarGW', state.solarGW);
+  $('#sWind').value = state.windMW; $('#vWind').textContent = fmtCap('windMW', state.windMW);
+  $('#sBatt').value = state.battGWh; $('#vBatt').textContent = fmtCap('battGWh', state.battGWh);
+  $('#sSmr').value = state.smrMW; $('#vSmr').textContent = fmtCap('smrMW', state.smrMW);
   $('#tExport').checked = state.export; $('#tDunkel').checked = state.dunkel; $('#tPsh').checked = state.psh;
   $$('.systog').forEach(t => { const i = t.querySelector('input'); if (i) t.classList.toggle('on', i.checked); });
 }
@@ -652,7 +656,7 @@ function boot() {
     const inp = $('#' + id);
     inp.addEventListener('input', () => {
       state[key] = fixed != null ? +inp.value : +inp.value;
-      if (lab) $('#' + lab).textContent = (key === 'solarGW' || key === 'battGWh') ? (+inp.value).toFixed(1) : inp.value;
+      if (lab) $('#' + lab).textContent = fmtCap(key, +inp.value);
       refresh();
     });
   };
@@ -670,6 +674,8 @@ function boot() {
     $('#playBtn').textContent = on ? '❚❚' : '▶'; $('#playBtn').classList.toggle('on', on);
     if (on) playLoop();
   });
+  $$('.spd').forEach(b => b.addEventListener('click', () => {   // G5: the speed buttons had no handler at all
+    speedH = +b.dataset.h; $$('.spd').forEach(x => x.classList.toggle('active', x === b)); }));
   $('#btnPin').addEventListener('click', () => {
     pin = { co2: K.co2, cost: K.cost, res: K.res, un: K.unPct }; renderCompare();
   });
@@ -677,6 +683,7 @@ function boot() {
     lang = lang === 'bg' ? 'en' : 'bg'; $('#langBtn').textContent = lang === 'bg' ? 'EN' : 'BG';
     $$('[data-k]').forEach(e => { const v = lang === 'bg' ? BGK[e.dataset.k] : EN[e.dataset.k]; if (v != null) e.textContent = v; });
     $$('.presetbtn').forEach((b, i) => b.textContent = lang === 'bg' ? PRESETS[i].bg : PRESETS[i].en);
+    if (lastPreset != null) $('#presetDesc').textContent = tipsFor(lang)['preset' + lastPreset];   // G5: description follows the language
     document.documentElement.lang = lang; refresh(); renderRuns();
   });
   $('#fullBtn').addEventListener('click', () => document.body.classList.toggle('present'));
@@ -704,13 +711,13 @@ function boot() {
   initRuns();
   GSMotion.watchNumbers('.metrics .mval, .metrics .msub, .metrics .mdelta, .live b, .socbar b');
 }
-let playing = false, raf = null;
+let playing = false, raf = null, speedH = 24;   // G5: hours advanced per 0.12 s tick, set by the speed buttons
 function playLoop() {
   if (raf) cancelAnimationFrame(raf);
   let t0 = performance.now(), acc = 0;
   const step = ts => {
     acc += (ts - t0) / 1000; t0 = ts;
-    if (acc > 0.12) { acc = 0; hourIdx = (hourIdx + 24) % N; $('#scrub').value = hourIdx; renderScene(hourIdx); }
+    if (acc > 0.12) { acc = 0; hourIdx = (hourIdx + speedH) % N; $('#scrub').value = hourIdx; renderScene(hourIdx); }
     if ($('#playBtn').textContent === '❚❚') raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
