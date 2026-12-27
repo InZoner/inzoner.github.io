@@ -272,7 +272,6 @@ body.present .missions{display:none}
 .metrics.env{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:var(--s-2)}
 .metrics.env .m{border-top:0;padding-top:var(--s-2)}
 .lg.bad::before{background:var(--c-bad)}.lg.ok::before{background:var(--c-good)}
-#turbines .rotor{transform-box:fill-box;transform-origin:center}
 #playBtn.on{background:var(--c-accent-weak);border-color:var(--c-accent);color:var(--c-accent)}
 @media(max-width:900px){
   .cityscene{aspect-ratio:900/560}
@@ -376,35 +375,47 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px}
 .socbar b{color:var(--c-ink);font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:var(--fw-medium)}
 .socbars.busy{border-color:var(--c-accent-line)}
 
-/* ============ motion system (shared by all three levels) ============
-   Purposes allowed: STATE (a value changed), ATTENTION (look here once), CONTINUITY
-   (energy is flowing / time is passing). Durations come from tokens.css only. */
-@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}       /* rotor speed = wind speed */
-@keyframes flow{from{offset-distance:0%}to{offset-distance:100%}}               /* particle = energy, speed = power */
-#flows circle,#flowsGlow circle{
-  animation:flow var(--dur-flow) var(--ease-flow) infinite;
-  animation-duration:var(--dur,var(--dur-flow));
-  will-change:offset-distance;
+/* ============ motion system (A1 rebuild, shared by all three levels; contract: reports/design/MOTION.md) ============
+   Purposes allowed: STATE (a value changed), ATTENTION (look here once), CONTINUITY (energy flows / time passes).
+   Only transform, opacity and offset-distance are animated. Speed and direction are Web-Animations
+   playbackRate set by motion.js (eased), never animation-duration (changing it restarts the phase). */
+@keyframes gsSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}        /* 1 rev/s at playbackRate 1 */
+/* particle: fades in over the first 14 % and out over the last 14 % of every loop — never pops mid-canvas */
+@keyframes gsFlow{
+  0%  {offset-distance:0%;opacity:0}
+  14% {opacity:var(--a,1)}
+  86% {opacity:var(--a,1)}
+  100%{offset-distance:100%;opacity:0}
 }
-#flowsGlow circle{filter:none}                 /* soft dot comes from a gradient, not a blur */
-.fgrp.rev circle{animation-direction:reverse}
-.fgrp.off{display:none}
+.gs-p{offset-rotate:auto;transform:translateY(var(--dy,0px));opacity:0;
+  animation:gsFlow calc(var(--dur,2.4s) * var(--m,1)) linear infinite both;will-change:offset-distance,opacity}
+.gs-halo{pointer-events:none}
+.fgrp{transition:opacity var(--dur-value) var(--ease)}
+.fgrp.off{opacity:0 !important}
 .ease{transition:all var(--dur-set) var(--ease)}
+/* rotors: hub pivot (view-box origin = the hub, the parent <g> is translated there) */
+.gs-rotor,#turbines .rotor{transform-box:view-box;transform-origin:0 0;animation:gsSpin 1s linear infinite;will-change:transform}
+#windBlades{transform-box:view-box;transform-origin:150px 215px;animation:gsSpin 1s linear infinite;will-change:transform}
 
-/* L3 interconnectors: dash travel = direction of cross-border flow */
-@keyframes dashflow{from{stroke-dashoffset:0}to{stroke-dashoffset:-28}}
-#bgLinks path.live{stroke-dasharray:7 7;stroke-width:2;animation:dashflow var(--dur-flow-fast) var(--ease-flow) infinite}
-/* L2 import particles inherit the shared motion system */
-#importParticles circle{animation:flow var(--dur,var(--dur-flow-fast)) var(--ease-flow) infinite;will-change:offset-distance}
-.socbar .fill{transition:width var(--dur-set) var(--ease),background-color var(--dur-set) var(--ease)}
+/* L3 interconnectors: the line is a static track; particles (#bgFlows) carry direction and speed */
+#bgLinks path.live{stroke-dasharray:2 5;stroke-width:1.6;animation:none}
+#bgFlows .gs-p{mix-blend-mode:normal}
+.socbar .fill{transition:width var(--dur-value) var(--ease),background-color var(--dur-set) var(--ease)}
 
-/* L2 smoke: plume = a fossil plant is burning right now */
-@keyframes smokeRise{
-  0%{transform:translate(0,0) scale(.85);opacity:.9}
-  60%{opacity:.45}
-  100%{transform:translate(0,-72px) scale(2.3);opacity:0}
+/* L2 smoke: plume = a fossil plant is burning right now. Soft gradient puffs, ease-in-out rise,
+   size growth and per-puff drift (vars set in city.js); opacity 0 at both ends. */
+@keyframes gsSmoke{
+  0%  {transform:translate(0,0) scale(var(--s0,.6));opacity:0}
+  18% {opacity:var(--a,.8)}
+  100%{transform:translate(var(--dx,8px),var(--rise,-72px)) scale(var(--s1,2.3));opacity:0}
 }
-.smk{transform-box:fill-box;animation:smokeRise var(--dur-flow-fast) var(--ease-flow) infinite;will-change:transform,opacity}
+.smk{transform-box:fill-box;transform-origin:center;opacity:0;
+  animation:gsSmoke calc(3.4s * var(--m,1)) var(--ease-inout) infinite both;will-change:transform,opacity}
+#coalSmoke,#gasSmoke{transition:opacity var(--dur-value) var(--ease)}
+/* value changes: bars, markers, sky and battery fill glide instead of teleporting */
+#bgMarkers circle{transition:r var(--dur-value) var(--ease),opacity var(--dur-value) var(--ease)}
+#bessG rect[id^="soc"]{transition:height var(--dur-value) var(--ease),y var(--dur-value) var(--ease),fill var(--dur-set) var(--ease)}
+#sceneSvg stop,#citySvg stop,svg linearGradient stop{transition:stop-color var(--dur-value) var(--ease)}
 
 /* ---------- learning-goals panel (injected by learn-goals.js; content untouched, skin only) ---------- */
 body .lg-panel{background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-rule);border-left:2px solid var(--c-warn);
@@ -419,13 +430,14 @@ body .lg-predict b{color:var(--c-warn)}
 /* ---------- reduced motion: everything still, nothing lost ---------- */
 @media (prefers-reduced-motion: reduce){
   .sceneglow{transition:none}
-  /* moving dots freeze at their own spacing: JS sets --k = i/n per dot */
-  #flows circle,#flowsGlow circle,#importParticles circle{animation:none !important;transition:none !important;offset-distance:calc(var(--k,0) * 100%)}
-  #windBlades{animation:none !important;transition:none !important}
-  .smk{animation:none !important;transform:translate(0,calc(var(--k,0) * -72px))}
+  /* particles rest at their own spacing (motion.js sets --k per dot), at their peak opacity */
+  .gs-p{animation:none !important;transition:none !important;offset-distance:calc(var(--k,0) * 100%);opacity:var(--a,1)}
+  .gs-rotor,#turbines .rotor,#windBlades{animation:none !important;transition:none !important}
+  .smk{animation:none !important;opacity:calc(var(--a,.8) * (1 - var(--k,0)));
+    transform:translate(calc(var(--dx,8px) * var(--k,0)),calc(var(--rise,-72px) * var(--k,0))) scale(calc(.6 + var(--k,0) * 1.6))}
   #bgLinks path.live{animation:none !important}
-  .fgrp.off{display:block}
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
 }
 
 /* ---------- charts: map the renderer's literal colours onto data tokens (CSS beats SVG presentation attributes,
@@ -510,3 +522,186 @@ input,select,textarea{font-family:inherit}
 /* status beats the ledger's neutral headline colour: urgency is the one judgement a headline may carry */
 .metrics .m .mval[data-st="warn"],.metrics .m .msub[data-st="warn"]{color:var(--st-warn)}
 .metrics .m .mval[data-st="crit"],.metrics .m .msub[data-st="crit"]{color:var(--st-crit)}
+
+/* =====================================================================================
+   A1 — "Field Instrument" identity + composition (27.12.2026). Overrides the G2/G3 skin.
+   Structure: a numbered control column | a dominant canvas | an annotation column.
+   Grouping is by space and hairlines; nothing gets a box unless it is a control.
+   Type: Spectral (display, headline figures) · Inter Tight (body) · IBM Plex Mono (every figure).
+   ===================================================================================== */
+html,body{font-family:var(--font-sans);font-variant-numeric:var(--num)}
+/* font-feature-settings is inherited by EVERY family: never set ss0x globally (Spectral ss0x = circled figures) */
+b,.mval,.msub,.mdelta,.now,.simclock .v,.spd,.numrow input,.cmpchip,.dgood,.dbad,.dflat,.ytick,.xtick,.axnote,
+.runtbl td.num,.socbar b,.mcard .md{font-family:var(--font-mono);font-variant-numeric:var(--num)}
+
+/* ---------- top bar: wordmark + level path as a running head ---------- */
+.topbar{min-height:56px;padding:0 var(--s-5);gap:var(--s-5);background:var(--c-ground);border-bottom:1px solid var(--c-rule)}
+.brand{font-family:var(--font-display);font-weight:500;font-size:22px;letter-spacing:-.01em;color:var(--c-ink);gap:10px}
+.brand i{font-style:italic;color:var(--c-accent)}
+.brand .dot{width:9px;height:9px;border-radius:0;background:var(--c-accent);transform:rotate(45deg)}
+.level{font-size:var(--fs-2);color:var(--c-ink-3);letter-spacing:.01em}
+.level b{font-family:var(--font-display);font-weight:500;font-size:17px;color:var(--c-ink);font-variant-numeric:normal}
+.lvlink{border-bottom-color:var(--c-rule-strong)}
+.lvlink:hover{border-bottom-color:var(--c-accent)}
+
+/* ---------- the desk: mobile-first single column, order = what a student needs first ---------- */
+.desk{display:flex;flex-direction:column;width:100%;max-width:1720px;margin:0 auto}
+.desk>.wrap{display:contents}
+.desk>*,.desk>.wrap>*{max-width:none;margin:0;width:auto}
+.desk .scene{order:1}
+.desk .timeline,.desk .timebar{order:2}
+.desk .panel{order:3}
+.desk>.controlsbar:not(.timebar){order:4}
+.desk>.missions{order:5}
+.desk>.charts{order:6}
+
+/* canvas: no frame, no radius — the drawing is the page's centre of gravity */
+.desk .scene{border:0;border-radius:0;background:var(--c-raised)}
+.sceneglow{border-radius:0}
+
+/* timeline sits directly under the canvas like a transport bar */
+.desk .timeline,.desk .timebar{padding:var(--s-3) var(--s-4) var(--s-4);background:transparent;border:0;border-bottom:1px solid var(--c-rule);display:block}
+.playbar{gap:var(--s-4)}
+.now{font-size:var(--fs-4);letter-spacing:-.01em}
+.play,#playBtn{background:var(--c-accent);color:var(--c-accent-ink);border:0;border-radius:var(--r-1)}
+#playBtn.on{background:var(--c-accent-weak);color:var(--c-accent);box-shadow:inset 0 0 0 1px var(--c-accent-line)}
+.speed{border-color:var(--c-ctrl-line)}
+.spd{border-right-color:var(--c-rule-strong)}
+
+/* ---------- annotation column (.panel): readings set like a ledger page ---------- */
+.desk .panel{padding:var(--s-4);gap:var(--s-4)}
+.metrics,.metrics.env,.metrics.capex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s-5);
+  background:none;border:0;border-radius:0;overflow:visible;margin:0}
+.m{grid-column:1/-1;background:none;border:0;border-top:1px solid var(--c-rule);padding:9px 0 10px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s-3);row-gap:2px;align-items:baseline}
+.m .mlabel{grid-column:1;color:var(--c-ink-2);font-size:var(--fs-2);min-width:0}
+.m .mval{grid-column:2;grid-row:1;text-align:right;font-size:var(--fs-5);font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.m .msub,.m .mdelta{grid-column:1/-1;margin:0;min-height:0}
+.m .mdelta:empty{display:none}
+.metrics .m.big{grid-column:auto;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-1);
+  border-top:2px solid var(--c-ink);padding:var(--s-2) 0 var(--s-3)}
+.metrics .m.big .mval{font-family:var(--font-display);font-size:var(--fs-9);font-weight:500;line-height:1;letter-spacing:-.02em;
+  text-align:left;font-variant-numeric:lining-nums tabular-nums}
+/* units are a quiet suffix, not part of the figure (motion.js wraps figures in .n and text runs in .u) */
+.mval .u{font-family:var(--font-mono);font-size:var(--fs-1);font-weight:400;color:var(--c-ink-3);letter-spacing:0;margin-left:1px}
+.m.big .mval .u{font-size:var(--fs-2);margin-left:4px;vertical-align:.15em}
+.mval[data-st="warn"]::after,.mval[data-st="crit"]::after{margin-left:var(--s-1)}
+.metrics.capex{margin-top:calc(-1 * var(--s-3))}
+.metrics.capex .mval{color:var(--c-ink-2)}
+
+/* live readout: two quiet columns of label · figure */
+.live{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px var(--s-5);border:0;border-top:1px solid var(--c-rule);
+  padding:var(--s-2) 0 0;font-size:var(--fs-2);color:var(--c-ink-3)}
+.live>span{display:flex;justify-content:space-between;gap:var(--s-2);padding:3px 0;border-bottom:1px dotted var(--c-rule)}
+.live b{font-weight:500}
+.cmp{border-top:1px solid var(--c-rule);padding-top:var(--s-3)}
+
+/* ---------- numbered control column ---------- */
+.desk>.controlsbar:not(.timebar){display:block;padding:var(--s-2) var(--s-4) var(--s-6);counter-reset:grp;background:transparent}
+.desk>.controlsbar:not(.timebar)>.cgroup{background:none;border:0;border-top:1px solid var(--c-rule);border-radius:0;
+  padding:var(--s-4) 0 var(--s-5);overflow:visible;gap:var(--s-3)}
+.desk>.controlsbar:not(.timebar)>.cgroup:first-child{border-top:0}
+.cgroup>.ctitle:first-child{counter-increment:grp;font-family:var(--font-display);font-weight:500;font-size:19px;letter-spacing:-.005em;
+  text-transform:none;color:var(--c-ink);border:0;padding:0;margin:0;gap:var(--s-2);align-items:baseline}
+.cgroup>.ctitle:first-child::before{content:counter(grp,decimal-leading-zero);font-family:var(--font-mono);font-size:var(--fs-1);
+  font-weight:500;color:var(--c-accent);letter-spacing:.04em;min-width:22px}
+.cgroup>.ctitle:first-child .info{align-self:center}
+.ctitle,.ptitle,.seglabel,.mhead span:first-child{letter-spacing:.08em}
+
+/* toggles become rows on a hairline, not tiles */
+.sysgrid,.cgroup:first-child .sysgrid{grid-template-columns:minmax(0,1fr);gap:0}
+.systog{background:transparent;border:0;border-bottom:1px solid var(--c-rule);border-radius:0;padding:var(--s-2) 0;min-height:44px;color:var(--c-ink-2)}
+.systog:hover{border-color:var(--c-rule);background:transparent;color:var(--c-ink)}
+.systog.on{background:transparent;border-color:var(--c-rule);color:var(--c-ink)}
+.systog.on .ic{color:var(--c-accent)}
+.systog:focus-within{outline-offset:0}
+.sysgrid>.systog:first-child{border-top:1px solid var(--c-rule)}
+.tog{min-height:40px}
+
+/* sliders: label left, figure right, unit quiet */
+.ctrl{gap:2px;color:var(--c-ink-2)}
+.numgrid{gap:var(--s-1)}
+.ctrl span b,.numgrid .ctrl span b{color:var(--c-ink);font-weight:500}
+.seg{background:transparent;border-color:var(--c-ctrl-line)}
+.pbtn{background:transparent;border-color:var(--c-ctrl-line)}
+.pbtn:hover{border-color:var(--c-accent);color:var(--c-ink)}
+.presets .pbtn{flex:1 1 auto}
+.presetdesc{font-family:var(--font-display);font-style:italic;font-size:15px;line-height:1.45;color:var(--c-ink-2)}
+.missions .mrow{border-left-width:2px}
+.mrow.ok{border-left-color:var(--c-good)}
+.mrow.ok .mchk,.mcard.ok .mt{color:var(--c-good)}
+.mcard.ok{border-left-color:var(--c-good)}
+
+/* ---------- L1 missions under the charts ---------- */
+.desk>.missions{padding:var(--s-4)}
+.mcards{gap:0;background:none;border:0;border-radius:0;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.mcard{background:none;border-top:1px solid var(--c-rule)}
+
+/* ---------- charts: editorial plates ---------- */
+.desk>.charts{padding:var(--s-4);gap:var(--s-5);display:grid;grid-template-columns:minmax(0,1fr)}
+.chartcard{border-top:1px solid var(--c-rule-strong);padding-top:var(--s-3)}
+.chartcard h3{font-family:var(--font-display);font-weight:500;font-size:19px;letter-spacing:-.005em;margin-bottom:var(--s-3)}
+
+/* ---------- footer as colophon ---------- */
+.src{max-width:1720px;padding:var(--s-4) var(--s-5) 0;margin:var(--s-5) auto var(--s-6);font-size:var(--fs-1);color:var(--c-ink-3)}
+.src .colophon{display:block;margin-top:var(--s-1)}
+
+/* ---------- learning-goals strip (content untouched) ---------- */
+body .lg-panel{border-radius:0;border:0;border-bottom:1px solid var(--c-rule);border-left:2px solid var(--c-warn);
+  max-width:none;margin:0;width:100%;background:var(--c-surface)}
+body .lg-panel>summary{font-family:var(--font-display);font-weight:500;font-size:18px}
+.modalhead h2{font-family:var(--font-display);font-weight:500;font-size:22px}
+
+/* scene annotations: small, typographic */
+.simclock{background:var(--c-scrim);border-radius:0;padding:6px 10px}
+.simclock .v{font-size:var(--fs-3)}
+.socbars{border-radius:0}
+.mapkey{border-radius:0}
+
+/* ---------- ≥ 900: canvas + annotation column, controls below in numbered columns ---------- */
+@media (min-width:900px){
+  .desk{display:grid;grid-template-columns:minmax(0,1fr) 340px;
+    grid-template-rows:auto auto 1fr auto auto auto;
+    grid-template-areas:"scene notes" "time notes" ". notes" "ctrl ctrl" "charts charts" "miss miss"}
+  .desk .scene{grid-area:scene}
+  .desk .timeline,.desk .timebar{grid-area:time}
+  .desk .panel{grid-area:notes;border-left:1px solid var(--c-rule);padding:var(--s-4) var(--s-5)}
+  .desk>.controlsbar:not(.timebar){grid-area:ctrl;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:0 var(--s-6);border-top:1px solid var(--c-rule);padding:var(--s-2) var(--s-5) var(--s-5)}
+  .desk>.controlsbar:not(.timebar)>.cgroup:first-child{border-top:1px solid var(--c-rule)}
+  .desk>.controlsbar:not(.timebar)>.cgroup{border-top:1px solid var(--c-rule)}
+  .desk>.charts{grid-area:charts;grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--s-4) var(--s-5)}
+  .desk>.missions{grid-area:miss;padding:var(--s-4) var(--s-5)}
+}
+
+/* ---------- ≥ 1280: the instrument — controls | canvas | readings ---------- */
+@media (min-width:1280px){
+  .desk{grid-template-columns:320px minmax(0,1fr) 360px;
+    grid-template-rows:auto auto auto auto 1fr;
+    grid-template-areas:"ctrl scene notes" "ctrl time notes" "ctrl charts notes" "ctrl miss notes" "ctrl . notes"}
+  .desk>.controlsbar:not(.timebar){display:block;border-top:0;border-right:1px solid var(--c-rule);padding:var(--s-1) var(--s-5) var(--s-6);
+    position:sticky;top:57px;align-self:start;max-height:calc(100vh - 57px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--c-rule-strong) transparent}
+  .desk>.controlsbar:not(.timebar)>.cgroup:first-child{border-top:0}
+  .desk .panel{position:sticky;top:57px;align-self:start;max-height:calc(100vh - 57px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--c-rule-strong) transparent}
+  .desk>.charts{grid-template-columns:minmax(0,1fr);padding:var(--s-4) var(--s-5)}
+  .desk .timeline,.desk .timebar{padding:var(--s-3) var(--s-5) var(--s-4)}
+}
+@media (min-width:1560px){ .desk>.charts{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* projector mode: drop the control column, keep canvas + readings */
+body.present .desk{max-width:none;grid-template-columns:minmax(0,1fr) 400px;
+  grid-template-rows:auto auto auto 1fr;grid-template-areas:"scene notes" "time notes" "charts notes" ". notes"}
+body.present .desk .panel{position:static;max-height:none}
+body.present .desk .panel .m.big .mval{font-size:56px}
+@media (max-width:899px){ body.present .desk{display:flex} }
+
+/* phones: tighter gutters, two headline figures still side by side */
+@media (max-width:620px){
+  .topbar{padding:var(--s-2) var(--s-3)}
+  .desk .panel,.desk>.controlsbar:not(.timebar),.desk>.charts,.desk>.missions{padding-left:var(--s-3);padding-right:var(--s-3)}
+  .desk .timeline,.desk .timebar{padding:var(--s-3)}
+  .metrics .m.big .mval{font-size:34px}
+  .live{grid-template-columns:minmax(0,1fr)}
+  .brand{font-size:20px}
+}
+.mapkey .row.enc>span{white-space:normal}

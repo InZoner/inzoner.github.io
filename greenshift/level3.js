@@ -292,7 +292,7 @@ const hideTip = () => { if (tipEl) tipEl.style.display = 'none'; };
 /* ---------- map ---------- */
 const TYPE_COLOR = { nuclear: '#7c5cff', coal: '#8a8f98', hydro: '#4a90d9', solar: '#ffd166',
   wind: '#4ecdc4', battery: '#2fd27e' };
-let markerEls = {};
+let markerEls = {}, linkFlows = {};
 function buildMap() {
   $('#bgOutline').setAttribute('d', window.BG_MAP.path);
   const P = (lo, la) => window.BG_MAP.px(lo, la), mk = $('#bgMarkers'), lb = $('#bgLabels'), lk = $('#bgLinks');
@@ -321,6 +321,11 @@ function buildMap() {
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     line.setAttribute('d', `M${cx} ${cy} L${x} ${y}`); line.setAttribute('data-ic', ic.to);
     lk.appendChild(line);
+    /* A1: cross-border energy = particles on the link (motion kit), not a crawling dash */
+    let fg = $('#bgFlows');
+    if (!fg) { fg = document.createElementNS('http://www.w3.org/2000/svg', 'g'); fg.id = 'bgFlows'; lk.parentNode.insertBefore(fg, lk.nextSibling); }
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'fgrp off'); g.dataset.ic = ic.to; fg.appendChild(g);
+    linkFlows[ic.to] = { g, flow: GSMotion.particles(g, `M${cx} ${cy} L${x} ${y}`, { n: 7, r: 2.6, fill: '#c3b5ff', dur: 2.4, spread: 1.2, seed: GSMotion.hash(ic.to) }).flow, rate: null };
     const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     t.setAttribute('x', x); t.setAttribute('y', y + 4); t.setAttribute('text-anchor', 'middle');
     t.setAttribute('font-size', '9'); t.setAttribute('fill', '#8f7fd0'); t.textContent = ic.to;
@@ -408,6 +413,13 @@ function renderScene(k) {
     p.setAttribute('opacity', live ? '0.8' : h.imp > 1 ? '0.35' : '0.18');
     p.classList.toggle('live', live);            // CSS dash animation, no per-frame JS
     p.style.animationDuration = live ? (2.2 - Math.min(Math.max(h.imp, h.exp || 0) / 4000, 1) * 1.6).toFixed(2) + 's' : '';
+    const lf = linkFlows[p.getAttribute('data-ic')];
+    if (lf) {   // import flows inward (reverse along centre->border), export outward; speed eased via playbackRate
+      const dur = 2.2 - Math.min(Math.max(h.imp, h.exp || 0) / 4000, 1) * 1.6;
+      const r = (2.4 / dur) * (h.imp >= (h.exp || 0) ? -1 : 1);
+      lf.g.classList.toggle('off', !live);
+      if (live && (lf.rate === null || Math.abs(r - lf.rate) > 0.01)) { lf.flow.set(r, lf.rate === null); lf.rate = r; }
+    }
   });
   /* палс на батерийните маркери, когато реално работят */
   Object.values(markerEls).forEach(m => {
@@ -685,6 +697,7 @@ function boot() {
     setHour: v => { hourIdx = v; $('#scrub').value = String(v); renderScene(v); },
     get result() { return RES; }, get k() { return K; } };
   initRuns();
+  GSMotion.watchNumbers('.metrics .mval, .metrics .msub, .metrics .mdelta, .live b, .socbar b');
 }
 let playing = false, raf = null;
 function playLoop() {

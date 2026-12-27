@@ -45,6 +45,22 @@
   const MON = { bg: ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'],
     en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
   const SEASON = { bg: ['зима', 'пролет', 'лято', 'есен'], en: ['winter', 'spring', 'summer', 'autumn'] };
+  /* A1: scene labels live inside viewBox-scaled illustrations, so their rendered size shrinks with the
+     canvas. Grow each label toward the 12 px floor (rendered = font-size x CTM scale), capped at 1.6x
+     its drawn size so it never swamps the drawing; re-fit on resize. Presentation only. */
+  function fitSceneText() {
+    document.querySelectorAll('.scene svg text').forEach(t => {
+      if (!t.dataset.fs0) t.dataset.fs0 = String(parseFloat(getComputedStyle(t).fontSize) || 12);
+      const base = +t.dataset.fs0, m = t.getScreenCTM(); if (!m || !m.a) return;
+      const want = 12.4 / Math.abs(m.a);
+      const fs = want > base ? Math.min(want, base * 1.6) : base;
+      t.style.fontSize = fs.toFixed(2) + 'px';
+    });
+  }
+  let fitT = 0;
+  addEventListener('load', fitSceneText);
+  addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitSceneText, 150); });
+  window.GSSceneText = { fit: fitSceneText };
   window.GSClock = {
     /* h = hour of day, d = day of month, mo = month 0..11 — all taken from the simulation's own hour index */
     set(h, d, mo, lang) {

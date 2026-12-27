@@ -1,5 +1,14 @@
+/* A1: vendored fonts (SIL OFL 1.1, fonts/LICENCE.md). font-display:swap so a cold load never blocks text. */
+@font-face{font-family:"Spectral";src:url("fonts/Spectral-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Spectral";src:url("fonts/Spectral-MediumItalic.woff2") format("woff2");font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:"Inter Tight";src:url("fonts/InterTight-var.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-Medium.woff2") format("woff2");font-weight:500 600;font-style:normal;font-display:swap}
 /* =====================================================================
-   GreenShift design tokens — direction "Grid Ledger" (G2, 27.12.2026)
+   GreenShift design tokens — direction "Field Instrument" (A1, 27.12.2026; was "Grid Ledger", G2)
+   Identity: editorial serif display (Spectral) + neutral grotesk body (Inter Tight) + IBM Plex Mono
+   for every figure; one signature accent (signal lime) that only ever means "you can touch this /
+   this is selected"; status and judgement colours live in their own scales. See reports/design/IDENTITY.md.
    One source of truth. styles.css and the page-level <style> blocks
    consume ONLY these custom properties; no raw hex outside this file
    except inside the SVG scenes (illustration layer, see TOKENS.md).
@@ -20,19 +29,20 @@
   --c-ink-2:       #B9B6AE;   /* secondary text  8.8:1 */
   --c-ink-3:       #96938C;   /* tertiary text   5.8:1 (never below 12px) */
 
-  /* ---- colour: interaction (the only "brand" hue) ---- */
-  --c-accent:      #4CC38A;   /* interactive + selected state  8.0:1 */
-  --c-accent-ink:  #06140D;   /* text on accent fill            8.5:1 */
-  --c-accent-weak: #15291F;   /* selected background */
-  --c-accent-line: #2C6B4C;   /* selected border */
+  /* ---- colour: signature accent — interaction + selection ONLY (A1: signal lime, not "green = good") ---- */
+  --c-accent:      #C9F25C;   /* interactive + selected state  13.9:1 on surface */
+  --c-accent-ink:  #12160A;   /* text on accent fill            14.3:1 */
+  --c-accent-weak: #1E2412;   /* selected background */
+  --c-accent-line: #5E7A22;   /* selected border / switch track on, 3.6:1 on surface */
   --c-focus:       #F2C14E;   /* focus ring — amber so it never reads as "selected" */
 
-  /* ---- colour: semantic (judgement on a value, never decoration) ---- */
-  --c-good:        #4CC38A;
-  --c-bad:         #F07A72;
+  /* ---- colour: judgement on a delta (better / worse than the pinned baseline) — blue/red, CVD-safe,
+        never the accent and never a carrier hue ---- */
+  --c-good:        #7DB8F5;   /* better   8.5:1 on surface */
+  --c-bad:         #F07A72;   /* worse    6.6:1 */
   --c-warn:        #E5B04F;
-  --c-good-weak:   #15291F;
-  --c-good-line:   #2C6B4C;
+  --c-good-weak:   #142233;
+  --c-good-line:   #335A82;
 
   /* ---- colour: data (one hue per energy carrier, Electricity-Maps-style) ---- */
   --d-solar:   #F2C14E;
@@ -47,9 +57,11 @@
   --d-import:  #F07A72;
   --d-export:  #4CC38A;
 
-  /* ---- type: system stacks only (works offline, full Cyrillic) ---- */
-  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Ubuntu", "Noto Sans", "DejaVu Sans", sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, "Cascadia Mono", "Ubuntu Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  /* ---- type: vendored OFL woff2 (fonts/, see fonts/LICENCE.md) — works offline, Latin + Cyrillic ---- */
+  --font-display: "Spectral", "PT Serif", Georgia, serif;          /* headings, headline figures */
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, "Noto Sans", "DejaVu Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --num: lining-nums tabular-nums;   /* every figure: font-variant-numeric:var(--num) */
   /* scale: 1.2 (minor third) on a 14px dashboard base */
   --fs-1: 12px;   /* captions, axis ticks — the floor, nothing smaller */
   --fs-2: 13px;   /* labels, secondary */
@@ -59,6 +71,7 @@
   --fs-6: 23px;   /* lead KPI on small screens */
   --fs-7: 28px;   /* lead KPI */
   --fs-8: 34px;   /* projector KPI */
+  --fs-9: 44px;   /* headline figure (display serif) */
   --lh-tight: 1.15;
   --lh-body:  1.45;
   --fw-regular: 400;
@@ -98,6 +111,10 @@
   --dur-attn:  1.2s;   /* attention mark total: --dur-set in, hold, --dur-move out; plays once */
   --ease:      cubic-bezier(.2,0,0,1);   /* one curve for every UI transition */
   --ease-flow: linear;                   /* constant speed = constant power */
+  /* A1 motion vocabulary (reports/design/MOTION.md) */
+  --dur-value: 400ms;                    /* a number / bar / marker changes value: tween, never teleport */
+  --ease-inout: cubic-bezier(.45,0,.55,1);  /* smoke, rotor ramp: physical things accelerate and settle */
+  --tau-rotor: 1.2s;                     /* rotor inertia time constant (JS reads this) */
 }
 
 /* Icon set: Lucide (ISC licence, lucide.dev) — inline SVG masks, recoloured by currentColor. No emoji. */

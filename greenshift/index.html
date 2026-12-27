@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GreenShift · Ниво 1 — Дом</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="tokens.css?v=2">
-<link rel="stylesheet" href="styles.css?v=26">
+<link rel="stylesheet" href="tokens.css?v=3">
+<link rel="stylesheet" href="styles.css?v=28">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="dot"></span>GreenShift</div>
+  <div class="brand"><span class="dot"></span>Green<i>Shift</i></div>
   <div class="level"><b>Ниво 1 · Дом</b> → <a class="lvlink" href="city.html">Ниво 2 · Град</a> → <a class="lvlink" href="level3.html">Ниво 3 · Държава</a></div>
   <div class="topright">
     <button id="shareBtn" class="chip icon i-link" aria-label="Копирай линк" title="Копирай линк към тази настройка"></button>
@@ -19,6 +19,7 @@
     <button id="helpBtn" class="chip" aria-label="Помощ">?</button>
   </div>
 </header>
+<div class="desk">
 
 <main class="wrap">
   <section class="scene" aria-label="Разрез на дома">
@@ -386,13 +387,16 @@
   </div>
 </section>
 
-<footer class="src">Данни: PVGIS (JRC/ЕС), средно 2005–2016 по час за всеки град · цени в евро · CO₂ 275 g/kWh · V2G модел по Amber × BYD (ARENA) · учебен модел, не инвестиционен съвет.</footer>
+</div><!-- /desk -->
+
+<footer class="src">Данни: PVGIS (JRC/ЕС), средно 2005–2016 по час за всеки град · цени в евро · CO₂ 275 g/kWh · V2G модел по Amber × BYD (ARENA) · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md).</span></footer>
 
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=20"></script>
 <script src="icons.js?v=20"></script>
-<script src="ui-common.js?v=1"></script>
-<script src="app.js?v=26"></script>
+<script src="ui-common.js?v=2"></script>
+<script src="motion.js?v=2"></script>
+<script src="app.js?v=28"></script>
 <script src="learn-goals.js?v=1"></script>
 </body>
 </html>

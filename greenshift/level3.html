@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GreenShift · Ниво 3 — Държава</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="tokens.css?v=2">
-<link rel="stylesheet" href="styles.css?v=26">
+<link rel="stylesheet" href="tokens.css?v=3">
+<link rel="stylesheet" href="styles.css?v=28">
 <style>
 .runbtns{display:flex;gap:var(--s-2);margin:var(--s-2) 0}
 .runwrap{overflow-x:auto}
@@ -20,7 +20,7 @@
 </head>
 <body class="lvl3">
 <header class="topbar">
-  <div class="brand"><span class="dot"></span>GreenShift</div>
+  <div class="brand"><span class="dot"></span>Green<i>Shift</i></div>
   <div class="level"><a class="lvlink" href="index.html">Ниво 1</a> · <a class="lvlink" href="city.html">Ниво 2</a> → <b>Ниво 3 · Държава</b></div>
   <div class="topright">
     <button id="shareBtn" class="chip icon i-link" aria-label="Копирай линк" title="Копирай линк"></button>
@@ -29,6 +29,7 @@
     <button id="helpBtn" class="chip" aria-label="Помощ">?</button>
   </div>
 </header>
+<div class="desk">
 
 <main class="wrap">
   <section class="scene bgscene haskey" aria-label="Карта на България">
@@ -190,7 +191,9 @@
   </div>
 </section>
 
-<footer class="src" id="src">Данни: Ember/lowcarbonpower 2025 · Wikipedia (АЕЦ, ВЕЦ, солар, вятър) · GlobalData/GEM (въглища) · PVGIS (слънце/вятър по час) · учебен модел, не инвестиционен съвет.</footer>
+</div><!-- /desk -->
+
+<footer class="src" id="src">Данни: Ember/lowcarbonpower 2025 · Wikipedia (АЕЦ, ВЕЦ, солар, вятър) · GlobalData/GEM (въглища) · PVGIS (слънце/вятър по час) · учебен модел, не инвестиционен съвет. <span class="colophon">Шрифтове: Spectral, Inter Tight, IBM Plex Mono — SIL OFL 1.1 (fonts/LICENCE.md).</span></footer>
 
 <div id="helpModal" class="modal" hidden>
   <div class="modalbg"></div>
@@ -206,8 +209,9 @@
 <script src="map-bg.js?v=20"></script>
 <script src="sim-core.js?v=23"></script>
 <script src="icons.js?v=20"></script>
-<script src="ui-common.js?v=1"></script>
-<script src="level3.js?v=26"></script>
+<script src="ui-common.js?v=2"></script>
+<script src="motion.js?v=2"></script>
+<script src="level3.js?v=28"></script>
 <script src="learn-goals.js?v=1"></script>
 </body>
 </html>

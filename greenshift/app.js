@@ -395,28 +395,17 @@ const FLOW_CFG={pGround:{c:'#ff9f43',n:5,r:3.4,f:0.3},pHeat:{c:'#ff9f43',n:4,r:3
   pPv:{c:'#ffd93d',n:6,r:3.4,f:0.3},pWind:{c:'#8ffaea',n:8,r:4.6,f:0.65},
   pBatt:{c:'#4dabf7',n:4,r:3.4,f:0.3},pEv:{c:'#4dabf7',n:4,r:3.4,f:0.3},pGrid:{c:'#e5484d',n:6,r:3.4,f:0.3}};
 function initFlows(){
+  /* A1: particles come from GSMotion (motion.js): 3 depth tiers, jittered speed, size, peak opacity,
+     lateral offset, phase and start delay; opacity 0 -> peak -> 0 per loop. Speed = playbackRate. */
   const g=$('#flows'), gh=$('#flowsGlow');
   for(const id in FLOW_CFG){
     const path=document.getElementById(id); if(!path) continue;
     const d=path.getAttribute('d'), cfg=FLOW_CFG[id];
-    const mk=(parent,isHalo,k)=>{
-      const grp=document.createElementNS(NS,'g');
-      grp.setAttribute('class','fgrp'); grp.dataset.id=id;
-      const arr=[];
-      for(let i=0;i<cfg.n;i++){
-        const c=document.createElementNS(NS,'circle');
-        c.setAttribute('r',isHalo?cfg.r*1.9:cfg.r);
-        c.setAttribute('fill',isHalo?'url(#dotGlow)':cfg.c);
-        c.style.offsetPath='path("'+d+'")';
-        c.style.animationDelay=(-(i/cfg.n)*2.4)+'s';
-        c.style.setProperty('--k',(i/cfg.n).toFixed(3));
-        c.style.opacity='0';
-        grp.appendChild(c); arr.push(c);
-      }
-      parent.appendChild(grp); return {grp,arr};
-    };
-    const core=mk(g,false), halo=mk(gh,true);
-    flows.push({id,core,halo,color:cfg.c,floor:cfg.f,dur:2.4});
+    const mkGrp=parent=>{const grp=document.createElementNS(NS,'g');grp.setAttribute('class','fgrp');grp.dataset.id=id;parent.appendChild(grp);return grp;};
+    const cg=mkGrp(g), hg=mkGrp(gh);
+    const P=GSMotion.particles(cg,d,{n:cfg.n+3,r:cfg.r,fill:cfg.c,dur:2.4,seed:GSMotion.hash(id),halo:{parent:hg,k:1.9}});
+    P.halo.forEach(c=>c.style.color=cfg.c);
+    flows.push({id,core:{grp:cg,arr:P.core},halo:{grp:hg,arr:P.halo},flow:P.flow,color:cfg.c,floor:cfg.f,dur:2.4,rate:null});
   }
 }
 function rateFor(id){
@@ -443,15 +432,18 @@ function syncFlows(){
     else if(f.id==='pBatt'){dir=(Y.battFlow[i]||0)>0?-1:1;}
     const speed=(f.id==='pWind'?0.30:0.12)+Math.min(rate,10)*0.24;   // path lengths / s
     const dur=clamp(1/Math.max(speed,0.06),0.6,9);
-    if(Math.abs(dur-f.dur)>f.dur*0.15){f.dur=dur;}              // avoid jitter on tiny changes
+    f.dur=dur;
     const op=show?clamp(f.floor+rate*0.09,f.floor,1):0;
+    const r=(2.4/dur)*dir;                                         // signed playback rate: reversal decelerates through 0
+    if(show&&(f.rate===null||Math.abs(r-f.rate)>0.01)){f.flow.set(r,f.rate===null);f.rate=r;}
     for(const target of [f.core,f.halo]){
-      target.grp.style.setProperty('--dur',f.dur.toFixed(2)+'s');
-      target.grp.classList.toggle('rev',dir<0);
+      target.grp.style.setProperty('--dur','2.4s');
+      target.grp.classList.toggle('rev',dir<0);                    // state only; motion direction = playbackRate sign
       target.grp.classList.toggle('off',!show);
+      target.grp.style.opacity=String(target===f.halo?op*0.55:op);  // strength on the group: keyframes own the per-dot fade
       for(const c of target.arr){
-        c.style.opacity=String(target===f.halo?op*0.55:op);
-        if(target===f.core) c.setAttribute('fill',col); else c.style.color=col;
+        if(target===f.core){ if(c.getAttribute('fill')!==col) c.setAttribute('fill',col); }
+        else if(c.style.color!==col) c.style.color=col;
       }
     }
   }
@@ -742,14 +734,18 @@ addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&documen
   document.body.classList.remove('present');setTimeout(refreshDay,60);}});
 
 /* ---------- wind animation ---------- */
+let windRotor=null, windTarget=-1, windHaloOp='';
 function animateWind(dt){
   const on=state.sys.wind&&state.windKw>0;
   const w=on?(Y.wind[curIdx]||0):0;
   const frac=on?clamp(w/Math.max(0.08,state.windKw),0,1):0;
-  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;  // no JS spin either
-  const deg=(on&&!still?8+frac*700:0)*dt;
-  if(deg>0){windRot+=deg;const b=$('#windBlades');if(b)b.setAttribute('transform',`rotate(${windRot.toFixed(1)} 150 215)`);}
-  const halo=$('#windHalo');if(halo)halo.setAttribute('opacity',(on?0.15+frac*0.55:0).toFixed(2));
+  /* A1: rotor = CSS gsSpin (1 rev/s at rate 1); the rate follows the target with inertia (tau 1.2 s,
+     motion.js) instead of snapping when the hour changes. Same deg/s law as before: 8 + 700*frac. */
+  const target=on?(8+frac*700)/360:0;
+  if(!windRotor){const b=$('#windBlades'); if(b){b.removeAttribute('transform'); windRotor=GSMotion.rotor(b);}}
+  if(windRotor&&Math.abs(target-windTarget)>0.004){windRotor.set(target);windTarget=target;}
+  const halo=$('#windHalo'), op=(on?0.15+frac*0.55:0).toFixed(2);
+  if(halo&&op!==windHaloOp){halo.setAttribute('opacity',op);windHaloOp=op;}
 }
 
 /* ---------- loop ---------- */
@@ -787,8 +783,9 @@ function boot(){
     if(t.trim())inp.setAttribute('aria-label',t.trim());
   });
   seedI18n();syncUI();initFlows();
-  recompute();renderMetrics();renderSeasonChart();renderDayChart();updateLive();renderMissions();renderCompare();
+  recompute();renderMetrics();renderSeasonChart();renderDayChart();updateLive();syncFlows();renderMissions();renderCompare();
   bindUI();
+  GSMotion.watchNumbers('.metrics .mval, .metrics .mdelta, .live b');
   requestAnimationFrame(loop);
 }
 /* ---------- test hooks (read-only helpers for the headless suite) ---------- */

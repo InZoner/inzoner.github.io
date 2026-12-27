@@ -419,7 +419,7 @@ function missions(K){
 /* ---------- scene construction ---------- */
 const SVGNS='http://www.w3.org/2000/svg';
 const el=(n,at)=>{const e=document.createElementNS(SVGNS,n);for(const k in at)e.setAttribute(k,at[k]);return e;};
-let rotors=[],smokeGroups={};
+let rotors=[],smokeGroups={},rotorCtl=[],importFlow=null;
 
 function buildScene(){
   const rows=$('#solRows');
@@ -449,7 +449,8 @@ function buildScene(){
     const g=el('g',{transform:`translate(${tx},0)`});
     g.appendChild(el('rect',{x:-3,y:246,width:6,height:110,fill:'#c8d3db',rx:2}));
     const wrap=el('g',{transform:'translate(0,246)'});
-    const rot=el('g',{class:'rotor'});
+    const rot=el('g',{class:'rotor gs-rotor'});
+    rot.style.animationDelay=(-(i*0.37+0.11)).toFixed(2)+'s';   // A1: turbines never spin in phase
     for(let bl=0;bl<3;bl++){
       const p=el('path',{d:'M0 0 L84 -7 L84 7 Z',fill:'#e8f1f7',opacity:0.92,
         transform:`rotate(${bl*120})`});rot.appendChild(p);
@@ -458,26 +459,39 @@ function buildScene(){
     const halo=el('circle',{cx:0,cy:246,r:26,fill:'#4ecdc4',opacity:0,id:'halo'+i});
     g.appendChild(halo);
     tg.appendChild(g); rotors.push(rot);
+    rotorCtl.push({ctl:GSMotion.rotor(rot),k:[0.94,1.0,1.07][i],target:-1});
   });
   const st=$('#stars');
   for(let i=0;i<50;i++)st.appendChild(el('circle',{cx:Math.random()*900,cy:Math.random()*280,
     r:Math.random()*1.3+0.4,fill:'#dfe9f5',opacity:Math.random()*0.7+0.2}));
-  // smoke slots
+  // smoke (A1): soft gradient puffs with per-puff drift, rise, growth, duration and phase — no banding
   smokeGroups.coal=$('#coalSmoke'); smokeGroups.gas=$('#gasSmoke');
-  for(let i=0;i<7;i++){
-    {const c=el('circle',{cx:0,cy:0,r:9,fill:'#b9c2cc',opacity:0,class:'smk'});
-     c.style.animationDelay=(-(i/7)*1.4).toFixed(2)+'s';c.style.setProperty('--k',(i/7).toFixed(3));smokeGroups.coal.appendChild(c);}
-    {const c=el('circle',{cx:0,cy:0,r:6,fill:'#cdd6de',opacity:0,class:'smk'});
-     c.style.animationDelay=(-(i/7)*1.7).toFixed(2)+'s';c.style.setProperty('--k',(i/7).toFixed(3));smokeGroups.gas.appendChild(c);}
-  }
-  // import particles
+  {const svg=smokeGroups.coal.ownerSVGElement; let defs=svg.querySelector('defs'); if(!defs){defs=el('defs',{});svg.insertBefore(defs,svg.firstChild);}
+   const rg=el('radialGradient',{id:'puffG'});
+   rg.appendChild(el('stop',{offset:'0','stop-color':'currentColor','stop-opacity':'1'}));
+   rg.appendChild(el('stop',{offset:'0.5','stop-color':'currentColor','stop-opacity':'0.6'}));
+   rg.appendChild(el('stop',{offset:'1','stop-color':'currentColor','stop-opacity':'0'}));
+   defs.appendChild(rg);}
+  // puffs start at the stack mouth (coal stack top 27,300; gas stack top 32.5,330 in the plant's own
+  // coordinates). Before A1 they sat at the group origin (0,0) and rose off the top of the canvas.
+  const puffs=(grp,n,r,seed,col,x0,y0)=>{const R=GSMotion.rng(seed); grp.style.color=col;
+    for(let i=0;i<n;i++){
+      const c=el('circle',{cx:x0,cy:y0-2,r:(r*(0.85+R()*0.3)).toFixed(2),fill:'url(#puffG)',opacity:0,class:'smk'});
+      const m=0.82+R()*0.42, phase=(i+R()*0.8)/n;
+      c.style.setProperty('--m',m.toFixed(3));
+      c.style.setProperty('--dx',(4+R()*16).toFixed(1)+'px');        // drift downwind, varied
+      c.style.setProperty('--rise',(-(58+R()*34)).toFixed(1)+'px');
+      c.style.setProperty('--s0',(0.45+R()*0.25).toFixed(2));
+      c.style.setProperty('--s1',(1.9+R()*1.1).toFixed(2));
+      c.style.setProperty('--a',(0.55+R()*0.4).toFixed(2));
+      c.style.setProperty('--k',phase.toFixed(3));
+      c.style.animationDelay=(-(phase*3.4*m)).toFixed(2)+'s';
+      grp.appendChild(c);}};
+  puffs(smokeGroups.coal,9,9,11,'#b9c2cc',27,300); puffs(smokeGroups.gas,8,6,23,'#cdd6de',32.5,330);
+  // import particles (A1: built by the motion kit; the group was empty before)
   const ip=$('#importParticles');
   {const w=$('#importWire'), d=w&&w.getAttribute('d');
-   [...ip.querySelectorAll('circle')].forEach((c,i)=>{
-     if(d){c.style.offsetPath='path("'+d+'")';}
-     c.style.animationDelay=(-(i/10)*1.4)+'s';c.style.setProperty('--k',(i/10).toFixed(3));
-     c.setAttribute('fill','#a98ff0');
-   });}
+   if(d) importFlow=GSMotion.particles(ip,d,{n:12,r:3.2,fill:'#a98ff0',dur:1.4,spread:1.4,seed:7}).flow;}
   $('#days').innerHTML=[1,2,3,4,5,6,7].map(d=>`<span>${lang==='bg'?'ден':'day'} ${d}</span>`).join('');
 }
 
@@ -676,11 +690,11 @@ function renderScene(k){
   // The opacity ATTRIBUTE is the strength contract (tests + a11y read it);
   // the visible fade comes from the CSS keyframes.
   if(smokeGroups.coal){
-    smokeGroups.coal.style.opacity=String(cs*0.5);
+    smokeGroups.coal.style.opacity=String(cs>0.02?0.45+0.5*cs:0);   // A1: visible plume; strength contract stays on the attribute
     smokeGroups.coal.querySelectorAll('.smk').forEach(c=>c.setAttribute('opacity',String(cs*0.6)));
   }
   if(smokeGroups.gas){
-    smokeGroups.gas.style.opacity=String(gs*0.4);
+    smokeGroups.gas.style.opacity=String(gs>0.02?0.35+0.45*gs:0);
     smokeGroups.gas.querySelectorAll('.smk').forEach(c=>c.setAttribute('opacity',String(gs*0.5)));
   }
 
@@ -688,14 +702,12 @@ function renderScene(k){
   const wcf=h.wind/Math.max(state.windMW,1);
   rotors.forEach((r,i)=>{
     const period=wcf<0.03?0:clamp(6/wcf,0.5,8);
-    r.style.transformBox='fill-box';
-    r.style.transformOrigin='center';
     r.setAttribute('data-spin',period?String(period):'0');
-    if(!period)r.removeAttribute('style');
-    else r.style.animation=`spin ${period.toFixed(2)}s linear infinite`;
+    // A1: rate eases toward 1/period with inertia (motion.js, tau 1.2 s); each turbine slightly different
+    const rc=rotorCtl[i], tgt=period?rc.k/period:0;
+    if(rc&&Math.abs(tgt-rc.target)>0.002){rc.ctl.set(tgt);rc.target=tgt;}
     const halo=$('#halo'+i); if(halo)halo.setAttribute('opacity',String(clamp(wcf,0,0.5)));
   });
-
 
   // battery fill
   const socPct=clamp(h.soc/Math.max((state.bessOn?state.bessMWh*0.9:1),1),0,1);
@@ -718,7 +730,8 @@ function renderScene(k){
     const on=imp>0.01;
     ipg.classList.toggle('off',!on);
     ipg.style.opacity=String(on?0.35+0.6*imp:0);
-    if(on) ipg.style.setProperty('--dur',(1.8-Math.min(imp,1)*0.9).toFixed(2)+'s');
+    if(on){ ipg.style.setProperty('--dur',(1.8-Math.min(imp,1)*0.9).toFixed(2)+'s');
+      if(importFlow) importFlow.set(1.4/(1.8-Math.min(imp,1)*0.9)); }   // speed = playbackRate, eased
   }
 
   // live labels
@@ -913,6 +926,7 @@ function boot(){
   syncSwitches(); refresh();
   pin={co2:K.co2,cost:K.cost,res:K.res,un:K.unPct,pm:K.pm}; renderCompare();
   if(!hadState){const d=$('#presetDesc');if(d)d.textContent=lang==='bg'?PRESETS[0].d_bg:PRESETS[0].d_en;}
+  GSMotion.watchNumbers('.metrics .mval, .metrics .msub, .metrics .mdelta, .live b');
   requestAnimationFrame(tick);
   window.GS2={simulate,state,kpis,co2Hourly:()=>co2Hourly(),presets:PRESETS,applyPreset,refresh,
     set:(k,v)=>{state[k]=v;syncUI();refresh();},get result(){return RES;},get k(){return K;},missions,
