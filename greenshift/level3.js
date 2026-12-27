@@ -188,14 +188,16 @@ function kpis(r, st) {
 
 /* ---------- i18n ---------- */
 const BGK = {}; $$('[data-k]').forEach(e => BGK[e.dataset.k] = e.textContent);
-const EN = { co2: 'CO₂ intensity', res: 'RES share', nuc: 'Nuclear', unserved: 'Unserved',
+const EN = { kNuc: 'Nuclear', kCoal: 'Coal', kHydro: 'Hydro', kSolar: 'Solar', kWind: 'Wind', kBatt: 'Batteries',
+  kEnc: 'size = capacity, MW (batteries: MWh) · brightness = current output',
+  co2: 'CO₂ intensity', res: 'RES share', nuc: 'Nuclear', unserved: 'Unserved',
   cost: 'Cost', coal: 'Coal / year', trade: 'Exports / imports', rocof: 'RoCoF (islanded)',
   pm: 'Air PM2.5', land: 'Land (ha)', water: 'Water (m³)', waste: 'Nuclear waste (t)',
   lDemand: 'Demand', lCoal: 'Coal', lGas: 'Gas', lHydro: 'Hydro', lWind: 'Wind',
   lBatt: 'PSH/batteries', lTrade: 'Exports', grid: 'Grid & policy', build: 'Buildout',
   scenario: 'Scenario', missions: 'Missions', presets: 'Ready scenarios',
   exportLabel: 'Export surplus', dunkelLabel: 'Winter dark doldrums', pshLabel: 'PSH (pump/turbine)',
-  pin: '📌 Pin this', cmpHint: 'Pin a configuration, then change something — you will see the delta.',
+  pin: 'Pin this', cmpHint: 'Pin a configuration, then change something — you will see the delta.',
   monthTitle: 'Year — monthly generation (TWh)', weekTitle: 'Sample week — January (MW)',
   year: 'Simulated year', exitYear: 'Coal exit year', impCap: 'Import cap', hpShare: 'Heat pumps',
   solarGW: 'Solar', windMW: 'Wind', battGWh: 'Batteries', smrMW: 'New nuclear (SMR)' };
@@ -208,7 +210,7 @@ const TIPS = {
     res: 'ВЕИ дял = (слънце + вятър + хидро) / доставена енергия × 100, ограничен до 100 %. Ядрената не влиза — тя е нисковъглеродна, но не е ВЕИ.',
     nuc: 'Ядрена = произведена ядрена енергия / доставена × 100. Модел: 2×1000 MW при 90 % готовност, един блок в ремонт май–август, минимум 80 % товар, рампа 15 %/ч. SMR: 92 % готовност, минимум 40 %, рампа 30 %/ч.',
     unserved: 'Недостиг = Σ(товар − доставено). Показваме % от годишния товар, пика в MW и TWh. Причината обикновено е липса на гъвкавост (рампи, батерии, внос), не на енергия.',
-    cost: 'Цена = Σ[гориво/LCOE: ядрена 30, солар 45, вятър 60, хидро 55, газ 55, въглища 35 €/MWh] + CO₂(kg)/1000 × 80 €/t + внос 120 €/MWh − износ 60 €/MWh + недостиг 2000 €/MWh, разделено на доставените MWh.',
+    cost: 'Цена = Σ[гориво/LCOE: ядрена 30, солар 45, вятър 60, хидро 55, газ 55, въглища 35 €/MWh] + CO₂(kg)/1000 × 80 €/t CO₂ + внос 120 €/MWh − износ 60 €/MWh + недостиг 2000 €/MWh, разделено на доставените MWh.',
     coal: 'Въглища/година = произведени въглищни MWh. Налична мощност = 2 445 MW × clamp((изход − година)/(изход − 2025), 0…1). Ако година ≥ изход, мощността е 0 MW и това се отбелязва изрично.',
     trade: 'Износ = min(излишък, 4 000 MW − внос) при 60 €/MWh; внос = до зададения лимит при 120 €/MWh; отрязан излишък = каквото остане неизнесено и несъхранено. Нетно = износ − внос.',
     rocof: 'RoCoF (остров) = ΔP·f₀/(2·H·S_base) при ΔP = 1000 MW (загуба на един блок на Козлодуй), f₀ = 50 Hz, S_base = среден годишен товар ≈ 4 050 MW. H идва само от синхронни машини: ядрена (6 s), газ (5 s), въглища (6 s), хидро (3 s). При 100 % ВЕИ + склад H → 0 и RoCoF експлодира.',
@@ -244,7 +246,7 @@ const TIPS = {
     res: 'RES share = (solar+wind+hydro)/delivered × 100, capped at 100 %. Nuclear is excluded — low-carbon, not renewable.',
     nuc: 'Nuclear share = nuclear energy/delivered × 100. Model: 2×1000 MW at 90 % availability, one unit out May–August, 80 % minimum load, 15 %/h ramp. SMR: 92 % availability, 40 % min, 30 %/h ramp.',
     unserved: 'Unserved = Σ(load − delivered). We show % of annual demand, peak MW and TWh. It is usually a flexibility problem (ramps, storage, imports), not an energy problem.',
-    cost: 'Cost = Σ[fuel/LCOE: nuclear 30, solar 45, wind 60, hydro 55, gas 55, coal 35 €/MWh] + CO₂(kg)/1000 × 80 €/t + imports 120 − exports 60 + unserved 2000 €/MWh, divided by delivered MWh.',
+    cost: 'Cost = Σ[fuel/LCOE: nuclear 30, solar 45, wind 60, hydro 55, gas 55, coal 35 €/MWh] + CO₂(kg)/1000 × 80 €/t CO₂ + imports 120 − exports 60 + unserved 2000 €/MWh, divided by delivered MWh.',
     coal: 'Coal/year = coal MWh produced. Available capacity = 2445 MW × clamp((exit − year)/(exit − 2025), 0…1). If year ≥ exit the capacity is exactly 0 MW and that is stated explicitly.',
     trade: 'Exports = min(surplus, 4000 MW − imports) at 60 €/MWh; imports up to the cap at 120 €/MWh; curtailed surplus is what remains. Net = exports − imports.',
     rocof: 'Islanded RoCoF = ΔP·f₀/(2·H·S_base) with ΔP = 1000 MW (loss of one Kozloduy unit), f₀ = 50 Hz, S_base = mean annual load ≈ 4050 MW. H comes only from synchronous machines: nuclear 6 s, gas 5 s, coal 6 s, hydro 3 s. At 100 % RES + storage H → 0 and RoCoF explodes.',
@@ -331,24 +333,26 @@ let RES = null, K = null, hourIdx = 0, pin = null;
 function renderMetrics() {
   const st = state;
   $('#mCo2').textContent = fmt(K.co2) + ' g/kWh';
-  $('#mCo2').style.color = K.co2 > 250 ? '#ff6b6e' : (K.co2 > 100 ? '#ffb648' : '#3ddc84');
+  GSStatus.set($('#mCo2'), K.co2 > 250 ? 'crit' : (K.co2 > 100 ? 'warn' : 'ok'));
   $('#mCo2Sub').textContent = fmt(K.genTWh, 0) + ' TWh доставено · зимен пик ' + fmt(K.winterPeak, 0) + ' MW';
   $('#mRes').textContent = fmt(K.res) + ' %';
   $('#mResSub').textContent = fmt(K.curtTWh, 2) + ' TWh отрязано';
+  { const curtPct = K.curtTWh / Math.max(K.genTWh * K.res / 100, 1e-6) * 100;   // G3 teaching bands, % of RES
+    GSStatus.set($('#mResSub'), curtPct >= 20 ? 'crit' : curtPct >= 5 ? 'warn' : 'ok'); }
   $('#mNuc').textContent = fmt(K.nucPct) + ' %';
   $('#mNucSub').textContent = fmt(K.genTWh * K.nucPct / 100, 0) + ' TWh · 2×1000 MW' + (st.smrMW ? ' + ' + st.smrMW + ' MW SMR' : '');
   $('#mUnserved').textContent = K.unPct < 0.05 ? '0 %' : fmt(K.unPct, 2) + ' %';
-  $('#mUnserved').style.color = K.unPct > 1 ? '#ff6b6e' : (K.unPct > 0.1 ? '#ffb648' : '');
+  GSStatus.set($('#mUnserved'), K.unPct > 1 ? 'crit' : (K.unPct > 0.1 ? 'warn' : 'ok'));
   $('#mUnservedSub').textContent = `пик ${fmt(K.peakUn, 0)} MW · ${fmt(K.unTWh, 2)} TWh`;
   $('#mCost').textContent = fmt(K.cost) + ' €/MWh';
   $('#mCostSub').textContent = fmt(K.carbonShare, 0) + ' % от цената е CO₂';
   $('#mCoal').textContent = fmt(K.coalTWh, 1) + ' TWh';
   $('#mCoalSub').textContent = lang === 'bg' ? K.coalStatus.bg : K.coalStatus.en;
-  $('#mCoalSub').style.color = K.coalStatus.retired ? '#3ddc84' : '#ffb648';
+  GSStatus.set($('#mCoalSub'), K.coalStatus.retired ? 'ok' : 'warn');
   $('#mTrade').textContent = fmt(K.expTWh, 1) + ' / ' + fmt(K.impTWh, 1) + ' TWh';
   $('#mTradeSub').textContent = (K.tradeBal >= 0 ? '+' : '') + fmt(K.tradeBal, 1) + ' TWh нетно';
   $('#mRocof').textContent = fmt(K.rocof, 2) + ' Hz/s';
-  $('#mRocof').style.color = K.rocof > 1.5 ? '#ff6b6e' : (K.rocof > 0.8 ? '#ffb648' : '#3ddc84');
+  GSStatus.set($('#mRocof'), K.rocof > 1.5 ? 'crit' : (K.rocof > 0.8 ? 'warn' : 'ok'));
   $('#mRocofSub').textContent = 'S ' + fmt(MEAN_MW, 0) + ' MW · загуба 1000 MW';
   $('#mPm').textContent = fmt(K.dust, 0) + ' t';
   $('#mLand').textContent = fmt(K.land, 0) + ' ha';
@@ -368,7 +372,7 @@ function renderMissions() {
 
 function renderCompare() {
   const body = $('#cmpBody');
-  if (!pin) { body.textContent = lang === 'bg' ? 'Натисни 📌, за да запомниш базова линия.' : 'Hit 📌 to pin a baseline.'; return; }
+  if (!pin) { body.textContent = lang === 'bg' ? 'Натисни „Запомни това“, за да запомниш базова линия.' : 'Hit “Pin this” to pin a baseline.'; return; }
   const d = (cur, base, unit, digits = 0, betterLow = true) => {
     const diff = cur - base;
     if (Math.abs(diff) < Math.pow(10, -digits) / 2) return `<span class="dflat">0 ${unit}</span>`;
@@ -419,18 +423,23 @@ function renderScene(k) {
   const word = (v, cap) => !cap ? '—' : v > 1 ? 'разрежда' : v < -1 ? 'зарежда' : 'в покой';
   const stP = word(h.batt, state.psh ? capP : 0), stB = word(h.battF || 0, state.battGWh ? capB : 0);
   $('#fillPsh').style.width = pctP.toFixed(0) + '%';
-  $('#fillPsh').style.background = h.batt > 1 ? '#2fd27e' : h.batt < -1 ? '#4a90d9' : '#3a5670';
+  /* G3: the bar keeps the node's identity hue; urgency is the --st-* scale on the row + a marked word */
+  const depleted = (el) => { const s = document.createElement('span'); s.className = 'st st-crit'; s.textContent = 'изтощена'; el.append(' · ', s); };
+  $('#fillPsh').style.background = TYPE_COLOR.hydro;
   $('#txtPsh').textContent = state.psh
-    ? (Math.abs(h.batt) > 1 ? stP + ' ' + fmt(Math.abs(h.batt)) + ' MW'
-        + (pctP < 2 ? ' · изтощена' : '') : Math.round(pctP) + ' % · в покой')
+    ? (Math.abs(h.batt) > 1 ? stP + ' ' + fmt(Math.abs(h.batt)) + ' MW' : Math.round(pctP) + ' % · в покой')
     : 'изкл.';
+  if (state.psh && Math.abs(h.batt) > 1 && pctP < 2) depleted($('#txtPsh'));
+  $('#fillPsh').closest('.socbar').dataset.st = state.psh ? GSStatus.soc(pctP) : 'ok';
   $('#fillBatt').style.width = pctB.toFixed(0) + '%';
-  $('#fillBatt').style.background = (h.battF || 0) > 1 ? '#2fd27e' : (h.battF || 0) < -1 ? '#4a90d9' : '#3a5670';
+  $('#fillBatt').style.background = TYPE_COLOR.battery;
+  const flowB = Math.abs(h.battF || 0) > 1;
   $('#txtBatt').textContent = state.battGWh
-    ? (Math.abs(h.battF || 0) > 1 ? stB + ' ' + fmt(Math.abs(h.battF)) + ' MW'
-        + (pctB < 2 ? ' · изтощена' : ' · ' + Math.round(pctB) + ' %')
+    ? (flowB ? stB + ' ' + fmt(Math.abs(h.battF)) + ' MW' + (pctB < 2 ? '' : ' · ' + Math.round(pctB) + ' %')
       : Math.round(pctB) + ' % · в покой')
     : '0 GWh';
+  if (state.battGWh && flowB && pctB < 2) depleted($('#txtBatt'));
+  $('#fillBatt').closest('.socbar').dataset.st = state.battGWh ? GSStatus.soc(pctB) : 'ok';
   $('#socbars').classList.toggle('busy', Math.abs(h.batt) > 1 || Math.abs(h.battF || 0) > 1);
   $('#lDem').textContent = fmt(h.demand); $('#lNuc').textContent = fmt(h.nuclear);
   $('#lCoal').textContent = fmt(h.coal); $('#lGas').textContent = fmt(h.gas);
@@ -440,6 +449,7 @@ function renderScene(k) {
   const d = new Date(Date.UTC(2020, 0, 1) + h.i * 3600e3);
   $('#nowDate').textContent = `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.2020`;
   $('#nowHod').textContent = String(h.hod).padStart(2, '0') + ':00';
+  GSClock.set(h.hod, d.getUTCDate(), d.getUTCMonth(), lang);
 }
 
 /* ---------- charts ---------- */
@@ -457,8 +467,6 @@ function renderMonthChart() {
   for (let g = 0; g <= 3; g++) {
     const v = ymax * g / 3;
     svg.appendChild(el('line', { x1: PL, y1: Y(v), x2: W - 10, y2: Y(v), stroke: '#223040' }));
-    const t = el('text', { x: PL - 6, y: Y(v) + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#6b7b8c' });
-    t.textContent = fmt(v, 1); svg.appendChild(t);
   }
   const base = new Array(12).fill(0);
   SERIES.forEach(([k, col]) => {
@@ -468,12 +476,12 @@ function renderMonthChart() {
       + 'L' + pts.slice().reverse().map(p => `${p[0].toFixed(1)} ${p[2].toFixed(1)}`).join('L') + 'Z';
     svg.appendChild(el('path', { d, fill: col, opacity: 0.75 }));
   });
-  ['Я','Ф','М','А','М','Ю','Ю','А','С','О','Н','Д'].forEach((m, i) => {
-    const t = el('text', { x: X(i), y: H - 6, 'text-anchor': 'middle', 'font-size': 9, fill: '#6b7b8c' });
-    t.textContent = m; svg.appendChild(t);
-  });
+  // G3: tick values on the existing 4 gridlines + month initials, as HTML (12px at every width)
+  { const tv = [0, 1, 2, 3].map(g => ymax * g / 3), tl = GSAxis.tickLabels(tv, 'TWh');
+    const mn = lang === 'bg' ? ['Я','Ф','М','А','М','Ю','Ю','А','С','О','Н','Д'] : ['J','F','M','A','M','J','J','A','S','O','N','D'];
+    GSAxis.set(svg, { W, H, y: tv.map((v, g) => [Y(v), tl[g], g === 0 || g === 3]), x: mn.map((m, i) => [X(i), m]) }); }
   $('#monthLegend').innerHTML = SERIES.map(([k, c]) =>
-    `<span class="lg" style="color:${c}">■ ${labels()[k]}</span>`).join('');
+    `<span class="lg lgi"><i style="color:${c}">■</i> ${labels()[k]}</span>`).join('');
 }
 function renderWeekChart() {
   const svg = $('#weekChart'), W = 900, H = 200, PL = 46, PB = 22;
@@ -483,9 +491,9 @@ function renderWeekChart() {
   const ymax = Math.ceil(Math.max(...seg.map(h => h.demand)) * 1.1 / 100) * 100;
   const X = k => PL + (W - PL - 10) * k / (len - 1), Y = v => H - PB - (H - PB - 12) * v / ymax;
   for (let g = 0; g <= 3; g++) { const v = ymax * g / 3;
-    svg.appendChild(el('line', { x1: PL, y1: Y(v), x2: W - 10, y2: Y(v), stroke: '#223040' }));
-    const t = el('text', { x: PL - 6, y: Y(v) + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#6b7b8c' });
-    t.textContent = fmt(v); svg.appendChild(t); }
+    svg.appendChild(el('line', { x1: PL, y1: Y(v), x2: W - 10, y2: Y(v), stroke: '#223040' })); }
+  { const tv = [0, 1, 2, 3].map(g => ymax * g / 3), tl = GSAxis.tickLabels(tv, 'MW');
+    GSAxis.set(svg, { W, H, y: tv.map((v, g) => [Y(v), tl[g], g === 0 || g === 3]) }); }
   const base = new Array(len).fill(0);
   SERIES.forEach(([k, col]) => {
     const pts = seg.map((h, j) => { const v0 = base[j], v1 = v0 + (h[k] || 0); base[j] = v1;
@@ -497,7 +505,7 @@ function renderWeekChart() {
   const dl = 'M' + seg.map((h, j) => `${X(j).toFixed(1)} ${Y(h.demand).toFixed(1)}`).join('L');
   svg.appendChild(el('path', { d: dl, fill: 'none', stroke: '#fff', 'stroke-width': 1.5, 'stroke-dasharray': '5 4', opacity: 0.8 }));
   $('#weekLegend').innerHTML = SERIES.map(([k, c]) =>
-    `<span class="lg" style="color:${c}">■ ${labels()[k]}</span>`).join('') +
+    `<span class="lg lgi"><i style="color:${c}">■</i> ${labels()[k]}</span>`).join('') +
     `<span class="lg" style="color:#fff">-- ${labels().demand}</span>`;
 }
 const el = (n, at) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n);
@@ -642,7 +650,7 @@ function boot() {
   $('#scrub').addEventListener('input', () => { hourIdx = +$('#scrub').value; renderScene(hourIdx); });
   $('#playBtn').addEventListener('click', () => {
     const on = $('#playBtn').textContent === '▶';
-    $('#playBtn').textContent = on ? '❚❚' : '▶';
+    $('#playBtn').textContent = on ? '❚❚' : '▶'; $('#playBtn').classList.toggle('on', on);
     if (on) playLoop();
   });
   $('#btnPin').addEventListener('click', () => {
@@ -657,7 +665,8 @@ function boot() {
   $('#fullBtn').addEventListener('click', () => document.body.classList.toggle('present'));
   $('#exitPresent').addEventListener('click', () => document.body.classList.remove('present'));
   $('#shareBtn').addEventListener('click', () => {
-    navigator.clipboard && navigator.clipboard.writeText(location.href);
+    navigator.clipboard && navigator.clipboard.writeText(location.href).then(() => {
+      const t = $('#shareBtn'); t.classList.add('done'); setTimeout(() => t.classList.remove('done'), 1200); });
   });
   $('#helpBtn').addEventListener('click', () => openHelp());
   $('#helpClose').addEventListener('click', () => { $('#helpModal').hidden = true; });
@@ -700,14 +709,14 @@ function openHelp() {
   $('#helpBody').innerHTML = (lang === 'bg' ? `
     <h3>Какво е това</h3><p>България, една пълна година, часова стъпка. Мощностите и централите са реални (2025); диспечингът е общият <b>sim-core</b> модул.</p>
     <h3>Формули</h3><ul>
-      <li><b>Товар</b> = 35,5 TWh/год × сезонност × дневен профил + термопомпи (растат със студa) + EV. Зимният пик е изписан до CO₂ картата.</li>
+      <li><b>Товар</b> = 35,5 TWh/год × сезонност × дневен профил + термопомпи (растат със студа) + EV. Зимният пик е изписан до CO₂ картата.</li>
       <li><b>Въглища</b> = 2 445 MW × clamp((изход − година)/(изход − 2025), 0…1); при година ≥ изход мощността е <b>точно 0 MW</b> и това е изписано под картата.</li>
       <li><b>Ядрена</b> = 2×1000 MW при 90 % готовност, един блок в ремонт май–август, минимум 80 % товар, рампа 15 %/ч. <b>SMR</b>: 92 % готовност, минимум 40 %, рампа 30 %/ч. Ядрената не е безкрайно гъвкава — излишъкът ѝ се изнася или отрязва.</li>
       <li><b>ПАВЕЦ</b> = 1 239 MW турбини, 6 h басейн (≈5 576 MWh), кръгова ефективност <b>75 %</b> — работи на часове и месеци.</li>
       <li><b>Батерии</b> = отделен бърз пул, кръгова ефективност <b>92 %</b>, разряд ≤ 2 h — отговаря първи на недостиг и поема първи излишъка.</li>
       <li><b>Износ</b> = min(излишък, 4 000 MW − внос) при 60 €/MWh; <b>внос</b> ≤ зададения лимит при 120 €/MWh; остатъкът е <b>отрязан излишък</b>.</li>
       <li><b>RoCoF (остров)</b> = 1 000 MW · 50 / (2 · H · S_base), S_base ≈ 4 050 MW (среден годишен товар). H само от синхронни машини: ядрена 6 s, газ 5, въглища 6, хидро 3. При 100 % ВЕИ + склад H → 0.</li>
-      <li><b>CO₂</b> = Σ(MWh × g/kWh)/доставено; <b>цена</b> = гориво (ядрена 30, солар 45, вятър 60, хидро 55, газ 55, въглища 35 €/MWh) + CO₂×80 €/t + внос − износ + 2000 €/MWh недостиг.</li>
+      <li><b>CO₂</b> = Σ(MWh × g/kWh)/доставено; <b>цена</b> = гориво (ядрена 30, солар 45, вятър 60, хидро 55, газ 55, въглища 35 €/MWh) + CO₂×80 €/t CO₂ + внос − износ + 2000 €/MWh недостиг.</li>
       <li><b>Прах</b> = въглищни MWh × 0,35 + газови × 0,06 kg/MWh (÷1000 → t). <b>Земя</b> = 1,8 ha/MW солар + 1,2 вятър. <b>Вода</b> = 1,8 m³/MWh въглища + 0,7 газ. <b>Отпадъци</b> = ядрени TWh × 0,6 t/TWh.</li>
     </ul>
     <h3>Гранични условия на сценариите</h3>

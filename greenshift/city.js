@@ -25,7 +25,7 @@ const EV_NIGHT_KW=1.4, EV_DAY_KW=0.45, V2G_KW=0.8;
 const CO2={pv:45,wind:11,hydro:24,coal:1000,gas:400,imp:275,v2g:0};        // g/kWh
 const FUEL_GAS=55, FUEL_COAL=35;   // €/MWh_e гориво (без въглеродната цена)
 const PRICE={pv:45,wind:60,hydro:55,coal:FUEL_COAL,gas:FUEL_GAS,imp:120,imp_off:60,v2g:40,un:2000}; // €/MWh
-const CARBON_PRICE=80;                                                      // €/t
+const CARBON_PRICE=80;                                                      // €/t CO₂
 const HEAT_BASE=45;          // MW_th при 0 °C — районна топлина за целия град (~38 000 домакинства × ~1,2 kW_th)
 const HEAT_RATIO=0.55;       // ел. мощност / топлинна мощност на CHP
 const RAMP_GAS=0.60, RAMP_COAL=0.25;  // част от мощността за час
@@ -219,11 +219,12 @@ function kpis(r){
 /* ---------- i18n ---------- */
 const BG={};
 $$('[data-k]').forEach(el=>{BG[el.dataset.k]=el.textContent;});
-const EN={unserved:'Unserved demand',co2:'CO₂ intensity',res:'Renewable share',cost:'System cost',
+const EN={keyBatt:'Battery: height = charge, %',keyImp:'Imports: dots = flow, MW',keyOff:'grey number = 0 MW',keyWarn:'charge < 15 %',keyCrit:'depleted < 2 %',
+  unserved:'Unserved demand',co2:'CO₂ intensity',res:'Renewable share',cost:'System cost',
   rocof:'Frequency (RoCoF)',inertia:'Inertia H (s)',reserve:'Spinning reserve',gridMode:'Grid mode',gfmLabel:'Grid-forming battery',curt:'Curtailed surplus',import:'Imports',cyc:'Battery cycles / grid charge',reserve:'Spinning reserve',
   pm:'Air (PM2.5 index)',land:'Land (ha)',water:'Water (m³)',billHH:'Household weekly cost',
   lDemand:'Demand',lWind:'Wind',lHydro:'Hydro',lGas:'Gas',lCoal:'Coal',lBatt:'Battery',lImp:'Imports',lUn:'Unserved',
-  pin:'📌 Pin this',cmpHint:'Pin a configuration, then change something — you will see the delta.',
+  pin:'Pin this',cmpHint:'Pin a configuration, then change something — you will see the delta.',
   plants:'Plants',sizes:'Capacities',demand:'Demand',scenario:'Scenario',missions:'Missions',
   v2gLabel:'V2G from cars',drLabel:'Peak shaving',dunkelLabel:'Dunkelflaute (dark, calm)',synLabel:'Synchronous condenser',arbLabel:'Battery: night arbitrage',cyc:'Battery cycles / grid charge',reserve:'Spinning reserve',
   wkCold:'Cold week',wkMild:'Mild week',presets:'Ready scenarios',coalTag:'COAL',gasTag:'GAS',
@@ -237,7 +238,7 @@ const TIPS={
  bg:{unserved:'Процент от търсенето, който нито една централа не успя да покрие — това е реално спиране на тока. Над 1% за седмица е провал.',
   co2:'Грамове CO₂ на произведен kWh, включително вноса. Въглищата са ~1000 g/kWh — 20 пъти повече от солара.',
   res:'Дял на слънце+вятър+хидро в покритото търсене. Висок дял е добре за климата, но създава проблем с честотата.',
-  cost:'Среден разход за системата: гориво, въглеродна цена 80 €/t, внос и санкция за недостиг. Не е сметката на потребителя.',
+  cost:'Среден разход за системата: гориво, въглеродна цена 80 €/t CO₂, внос и санкция за недостиг. Не е сметката на потребителя.',
   rocof:'RoCoF при островен режим (ако връзката с националната мрежа падне) — колко бързо пада честотата при загуба на най-големия блок. Над 1,5 Hz/s релетата изключват. Причината: малко въртящи се маси (инерция).',
   inertia:'Дял на синхронните машини (газ, въглища, хидро) в товара. Слънцето и вятърът през инвертор НЕ добавят инерция.',
   cyc:'Цикли на батерията / купен ток',
@@ -277,13 +278,13 @@ const TIPS={
   pmF:'PM2.5 индекс = 2,2 × средни въглищни MW + 0,35 × средни газови MW. Въглищата дават ~6× повече прах на MWh. Вносът НЕ замърсява града (затова не влиза), но CO₂ му се брои.',
   landF:'Земя = 1,8 ha/MWp за PV + 1,2 ha/MW за вятър. Вятърното поле на хребета ползва и пътища/кабели.',
   waterF:'Вода = 1,8 m³/MWh въглища + 0,7 m³/MWh газ (охлаждане). Хидрото ползва водата, но не я губи.',
-  costF:'Цена = гориво/LCOE + CO₂ × 80 €/t (газ 400 g/kWh → +32 €/MWh; въглища 1000 g → +80) + внос + санкция за недостиг 2000 €/MWh + 2 €/MWh за синхронния компенсатор.',
+  costF:'Цена = гориво/LCOE + CO₂ × 80 €/t CO₂ (газ 400 g/kWh → +32 €/MWh; въглища 1000 g → +80) + внос + санкция за недостиг 2000 €/MWh + 2 €/MWh за синхронния компенсатор.',
   cyc:'Колко пълни цикъла прави батерията за седмицата и колко MWh е купила от мрежата за арбитраж. 3–7 цикъла/седмица е нормално за градска батерия, но износва клетките.',
   missions:'Три задачи. Промени конфигурацията, докато и трите светнат зелено.'},
  en:{unserved:'Share of demand no plant could serve — that is a real blackout. Above 1% for a week is a failure.',
   co2:'Grams of CO₂ per kWh delivered, imports included. Coal is ~1000 g/kWh — 20× solar.',
   res:'Solar+wind+hydro share of served demand. Good for climate, hard on frequency.',
-  cost:'Average system cost: fuel, carbon price 80 €/t, imports and an unserved penalty. Not the consumer bill.',
+  cost:'Average system cost: fuel, carbon price 80 €/t CO₂, imports and an unserved penalty. Not the consumer bill.',
   rocof:'Islanded RoCoF — how fast frequency falls if the national tie trips. Above 5 Hz/s relays cascade. Cause: too little spinning mass.',
   inertia:'Share of synchronous machines (gas, coal, hydro) in the load. Solar and wind through inverters add NO inertia.',
   curt:'Surplus that could not be stored or sold and was switched off. Wasted value.',
@@ -322,7 +323,7 @@ const TIPS={
   pmF:'PM2.5 index = 2.2 × mean coal MW + 0.35 × mean gas MW. Coal emits ~6× the particulates per MWh. Imports do NOT pollute the city (so they are excluded), but their CO₂ is counted.',
   landF:'Land = 1.8 ha/MWp for PV + 1.2 ha/MW for wind.',
   waterF:'Water = 1.8 m³/MWh coal + 0.7 m³/MWh gas (cooling). Hydro borrows water without consuming it.',
-  costF:'Cost = fuel/LCOE + CO₂ × 80 €/t (gas 400 g/kWh → +32 €/MWh; coal 1000 g → +80) + imports + 2000 €/MWh unserved penalty + 2 €/MWh synchronous condenser.',
+  costF:'Cost = fuel/LCOE + CO₂ × 80 €/t CO₂ (gas 400 g/kWh → +32 €/MWh; coal 1000 g → +80) + imports + 2000 €/MWh unserved penalty + 2 €/MWh synchronous condenser.',
   cyc:'Week cycles and MWh bought from the grid for arbitrage. 3–7 cycles/week is normal for a city battery, but it wears the cells.',
   missions:'Three tasks. Change the configuration until all three go green.'}};
 
@@ -488,27 +489,28 @@ function recompute(){ RES=simulate(state); K=kpis(RES); }
 function fmt(v,d=0){return v.toLocaleString('bg-BG',{minimumFractionDigits:d,maximumFractionDigits:d});}
 
 function setDelta(id,txt,good){const e=$(id);if(!e)return;e.textContent=txt||'';
-  e.style.color=txt?(good?'#3ddc84':'#ff6b6e'):'var(--muted)';}
+  e.style.color=txt?(good?'var(--c-good)':'var(--c-bad)'):'var(--muted)';}
 
 function renderMetrics(){
   $('#mUnserved').textContent=K.unPct<0.05?'0 %':fmt(K.unPct,1)+' %';
-  $('#mUnserved').style.color=K.unPct>1?'#ff6b6e':(K.unPct>0.1?'#ffb648':'');
+  GSStatus.set($('#mUnserved'),K.unPct>1?'crit':(K.unPct>0.1?'warn':'ok'));
   $('#mUnservedSub').textContent=`пик ${fmt(K.peakUn,0)} MW · ${fmt(K.unMWh,0)} MWh`;
   $('#mCo2').textContent=fmt(K.co2)+' g/kWh';
-  $('#mCo2').style.color=K.co2>350?'#ff6b6e':(K.co2>150?'#ffb648':'#3ddc84');
+  GSStatus.set($('#mCo2'),K.co2>350?'crit':(K.co2>150?'warn':'ok'));
   $('#mRes').textContent=fmt(K.res)+' %';
   $('#mCost').textContent=fmt(K.cost)+' €/MWh';
   $('#mRocof').textContent=(K.maxRocof>=19.9?'>20':fmt(K.maxRocof,K.island?1:2))+' Hz/s';
-  $('#mRocof').style.color=K.island
-    ? (K.maxRocof>5?'#ff6b6e':(K.maxRocof>2.5?'#ffb648':'#3ddc84'))
-    : (K.maxRocof>0.5?'#ffb648':'#3ddc84');
+  GSStatus.set($('#mRocof'),K.island
+    ? (K.maxRocof>5?'crit':(K.maxRocof>2.5?'warn':'ok'))
+    : (K.maxRocof>0.5?'warn':'ok'));
   $('#mRocofSub').textContent=(K.island?'остров':'мрежа')+' • H '+fmt(K.inertia,1)+' s • S '+fmt(K.Sbase,0)+' MW';
   $('#mInertia').textContent=fmt(K.inertia,1)+' s';
   $('#mReserve').textContent=fmt(K.lowResH?100-K.lowResH/168*100:100,0)+' %';
-  $('#mReserve').style.color=K.lowResH>84?'#ff6b6e':(K.lowResH>24?'#ffb648':'#3ddc84');
+  GSStatus.set($('#mReserve'),K.lowResH>84?'crit':(K.lowResH>24?'warn':'ok'));
   $('#mReserveSub').textContent=K.lowResH+' ч под 10 %';
   $('#mCurt').textContent=fmt(K.curtMWh,0)+' MWh';
   $('#mCurtSub').textContent=fmt(K.curt,0)+' % от ВЕИ';
+  GSStatus.set($('#mCurt'),K.curt>=20?'crit':(K.curt>=5?'warn':'ok'));   // G3 teaching bands, % of RES
   $('#mImport').textContent=fmt(K.impPct)+' %';
   $('#mPm').textContent=fmt(K.pm,0);
   $('#mLand').textContent=fmt(K.land,0)+' ha';
@@ -519,7 +521,7 @@ function renderMetrics(){
   $('#mCycSub').textContent = idle
     ? (lang==='bg' ? 'няма излишък — включи „нощен арбитраж“' : 'no surplus — switch on “night arbitrage”')
     : (K.cycles>0 ? (lang==='bg'?'прави '+fmt(K.battThrough,0)+' MWh обмен':'turns '+fmt(K.battThrough,0)+' MWh') : '');
-  $('#mCycSub').style.color = idle ? '#ffb648' : 'var(--muted)';
+  GSStatus.set($('#mCycSub'), idle ? 'warn' : 'ok');
   if(pin)renderCompare();
 }
 
@@ -533,8 +535,8 @@ function renderCompare(){
   const body=$('#cmpBody');
   if(!pin){
     body.innerHTML=lang==='bg'
-      ?'Натисни 📌, за да запомниш базова линия — след това всяка промяна показва разликата.'
-      :'Hit 📌 to pin a baseline — every later change will show the delta.';
+      ?'Натисни „Запомни това“, за да запомниш базова линия — след това всяка промяна показва разликата.'
+      :'Hit “Pin this” to pin a baseline — every later change will show the delta.';
     return;
   }
   const d=(cur,base,unit,digits=0,betterLow=true)=>{
@@ -566,7 +568,7 @@ function renderWeekChart(){
   const X=k=>PL+(W-PL-8)*k/(WEEK_LEN-1), Y=v=>H-PB-(H-PB-10)*v/ymax;
   for(let g=0;g<=4;g++){const v=ymax*g/4;
     svg.appendChild(el('line',{x1:PL,y1:Y(v),x2:W-8,y2:Y(v),stroke:'#223040','stroke-width':1}));
-    const t=el('text',{x:PL-6,y:Y(v)+3,'text-anchor':'end','font-size':9,fill:'#6b7b8c'});t.textContent=Math.round(v);svg.appendChild(t);}
+  }
   const base=new Float64Array(WEEK_LEN);
   SERIES.forEach(([key,col])=>{
     const up=[],dn=[];
@@ -579,10 +581,12 @@ function renderWeekChart(){
   svg.appendChild(el('path',{d:dline,fill:'none',stroke:'#ffffff','stroke-width':1.6,'stroke-dasharray':'5 4',opacity:0.85}));
   const cur=el('line',{x1:X(hourIdx),y1:10,x2:X(hourIdx),y2:H-PB,stroke:'#2fd27e','stroke-width':1.5});
   svg.appendChild(cur);
-  for(let d=0;d<7;d++){const t=el('text',{x:X(d*24+12),y:H-6,'text-anchor':'middle','font-size':9,fill:'#6b7b8c'});
-    t.textContent=(lang==='bg'?'д':'d')+(d+1);svg.appendChild(t);}
+  // G3: tick values on the existing 5 gridlines + day labels, as HTML (12px at every width)
+  const tv=[0,1,2,3,4].map(g=>ymax*g/4),tl=GSAxis.tickLabels(tv,'MW');
+  GSAxis.set(svg,{W,H,y:tv.map((v,g)=>[Y(v),tl[g],g%2===0]),
+    x:Array.from({length:7},(_,d)=>[X(d*24+12),(lang==='bg'?'д':'d')+(d+1)])});
   $('#weekLegend').innerHTML=SERIES.map(([k,c])=>
-    `<span class="lg" style="color:${c}">■ ${labels()[k]||k}</span>`).join('')+
+    `<span class="lg lgi"><i style="color:${c}">■</i> ${labels()[k]||k}</span>`).join('')+
     `<span class="lg" style="color:#fff">-- ${labels().load}</span>`;
 }
 function labels(){return lang==='bg'
@@ -595,7 +599,8 @@ function renderFreqChart(){
   const ymax=10, X=k=>PL+(W-PL-8)*k/(WEEK_LEN-1), Y=v=>H-PB-(H-PB-12)*Math.min(v,ymax)/ymax;
   [[5,'#e5484d'],[2.5,'#3ddc84']].forEach(([v,c])=>{
     svg.appendChild(el('line',{x1:PL,y1:Y(v),x2:W-8,y2:Y(v),stroke:c,'stroke-width':1,'stroke-dasharray':'4 4',opacity:0.6}));
-    const t=el('text',{x:PL-6,y:Y(v)+3,'text-anchor':'end','font-size':9,fill:c});t.textContent=v;svg.appendChild(t);});
+  });
+  GSAxis.set(svg,{W,H,y:[[Y(0),'0',true],[Y(2.5),'2,5',true],[Y(5),'5',true,'crit'],[Y(ymax),ymax+'\u00a0Hz/s',true]]});
   const d='M'+RES.hours.map((h,k)=>X(k).toFixed(1)+' '+Y(h.rocof).toFixed(1)).join('L');
   svg.appendChild(el('path',{d,fill:'none',stroke:'#ffb648','stroke-width':1.8}));
   svg.appendChild(el('line',{x1:X(hourIdx),y1:8,x2:X(hourIdx),y2:H-PB,stroke:'#2fd27e','stroke-width':1.2}));
@@ -697,10 +702,10 @@ function renderScene(k){
   const bessFlow = Math.abs(h.batt) > 0.5;
   const bw = $('#bessG');
   if(bw) bw.classList.toggle('busy', bessFlow);
+  if(bw) bw.dataset.st = state.bessOn ? GSStatus.soc(socPct*100) : 'ok';
   for(let i=0;i<6;i++){const r=document.getElementById('soc'+i);if(!r)continue;
     r.setAttribute('height',String(Math.max(0,44*socPct)));
-    r.setAttribute('y',String(48-44*socPct));
-    r.setAttribute('fill',h.batt>0?'#2fd27e':'#4a90d9');}
+    r.setAttribute('y',String(48-44*socPct));}   // fill colour: CSS (battery hue, or the --st-* urgency scale)
 
   // windows lit at night
   const lit=dayF<0.4?0.75:0.18;
@@ -730,6 +735,7 @@ function renderScene(k){
     : socPct2===0 ? 'празна' : 'в покой';
   setLab('labBess', socPct2, '%');
   $('#labBess').textContent = socPct2+' % · '+bstate;
+  $('#labBess').dataset.st = state.bessOn ? GSStatus.soc(socPct2) : 'ok';
   setLab('labImp',h.imp,'MW');
 
   // live strip
@@ -741,6 +747,7 @@ function renderScene(k){
   const d=new Date(Date.UTC(2020,0,1)+h.i*3600e3+2*3600e3);
   $('#nowDate').textContent=`${d.getUTCDate()}.01.2020`;
   $('#nowHod').textContent=String(h.hod).padStart(2,'0')+':00';
+  GSClock.set(h.hod,d.getUTCDate(),d.getUTCMonth(),lang);
   const cur=$('#weekChart').querySelector('line[stroke="#2fd27e"]');
   if(cur){cur.setAttribute('x1',String(44+(900-52)*k/(WEEK_LEN-1)));cur.setAttribute('x2',cur.getAttribute('x1'));}
   const cur2=$('#freqChart').querySelector('line[stroke="#2fd27e"]');
@@ -886,7 +893,7 @@ function boot(){
   $('#exitPresent').addEventListener('click',()=>document.body.classList.remove('present'));
   $('#shareBtn').addEventListener('click',()=>{
     navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>{
-      const t=$('#shareBtn');t.textContent='✓';setTimeout(()=>t.textContent='🔗',1200);});});
+      const t=$('#shareBtn');t.classList.add('done');setTimeout(()=>t.classList.remove('done'),1200);});});
   $('#helpBtn').addEventListener('click',()=>{$('#helpModal').hidden=false;});
   $('#helpClose').addEventListener('click',()=>{$('#helpModal').hidden=true;});
   $('#helpModal').addEventListener('click',e=>{if(e.target.id==='helpModal')$('#helpModal').hidden=true;});

@@ -272,14 +272,14 @@ function economics(){
 }
 
 /* ---------- metrics ---------- */
-function setDelta(el,txt,good){el.textContent=txt;el.style.color=txt?(good?'#3ddc84':'#ff6b6e'):'var(--muted)';}
+function setDelta(el,txt,good){el.textContent=txt;el.style.color=txt?(good?'var(--c-good)':'var(--c-bad)'):'var(--muted)';}
 function renderMetrics(){
   $('#mSelfsuf').textContent=fmt(Y.selfsuf,0)+'%';
   $('#mSelfcon').textContent=fmt(Y.selfcon,0)+'%';
   $('#mBill').textContent=eur(Y.bill);
   $('#mCo2').textContent=fmt(Y.co2/1000,1)+' т';
   $('#mComfort').textContent=fmt(Y.comfort,1)+'%';
-  $('#mComfort').style.color=(Y.comfort<95?'#ff6b6e':Y.comfort<99.5?'#ffb020':'#e8eef4');
+  GSStatus.set($('#mComfort'),Y.comfort<95?'crit':Y.comfort<99.5?'warn':'ok');
   $('#mV2h').textContent=fmtK(Y.evDis)+' / '+fmtK(Y.v2gEnergy)+' kWh';
   $('#mImp').textContent=fmtK(Y.imp)+' kWh';
   $('#mExp').textContent=fmtK(Y.exp+Y.v2gEnergy)+' kWh';
@@ -319,6 +319,7 @@ function updateLive(){
   const ld=localDate(i0),mn=['ян','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'];
   $('#nowDate').textContent=`${ld.d} ${mn[ld.mo]} 2020`;
   $('#nowHod').textContent=String(ld.h).padStart(2,'0')+':00';
+  GSClock.set(ld.h,ld.d,ld.mo,lang);
   renderScene(i0);
 }
 function renderScene(i0){
@@ -359,7 +360,7 @@ function renderScene(i0){
   if(sys.hp){const c=copOf(Tout,false,state.source,state.emitter);
     $('#hpCop').textContent='COP '+c.toFixed(1);$('#hpCop').setAttribute('fill','#7fe0a8');
     if(cur.hp>0.05){fanRot+=cur.hp*7;$('#hpBlades').setAttribute('transform',`rotate(${fanRot} 284 298)`);}}
-  else{$('#hpCop').textContent='⚡ 1:1';$('#hpCop').setAttribute('fill','#ffb020');}
+  else{$('#hpCop').textContent='COP 1.0';$('#hpCop').setAttribute('fill','#ffb020');}
   $('#groundTempTxt').textContent=state.source==='ground'?GROUND_T.toFixed(1)+' °C':Tout.toFixed(1)+' °C';
   const bOn=sys.batt&&state.battKwh>0;
   $('#battUnit').style.opacity=bOn?1:0.22;
@@ -468,7 +469,6 @@ function renderDayChart(){
   const ps=state.peakStart,pe=state.peakEnd,inWin=lh=>ps<=pe?(lh>=ps&&lh<pe):(lh>=ps||lh<pe);
   if(state.tou)for(let lh=0;lh<24;lh++)if(inWin(lh))s+=`<rect x="${x(lh)-6}" y="${pad}" width="12" height="${Hh-2*pad}" fill="rgba(229,72,77,0.07)"/>`;
   for(let q=1;q<=3;q++){const yy=Hh-pad-(Hh-2*pad)*q/4;s+=`<line x1="${pad}" y1="${yy}" x2="${W-pad}" y2="${yy}" stroke="#1a2530"/>`;}
-  s+=`<text x="${pad}" y="${pad+9}" fill="#8592a2" font-size="9" font-family="ui-monospace,monospace">kW · макс ${maxV.toFixed(1)} · пик ${ps}:00–${pe}:00</text>`;
   let dw=`M ${x(0)} ${y(wind[0])}`;for(let i=1;i<24;i++)dw+=` L ${x(i)} ${y(wind[i])}`;
   s+=`<path d="${dw} L ${x(23)} ${Hh-pad} L ${x(0)} ${Hh-pad} Z" fill="rgba(100,210,192,0.20)"/><path d="${dw}" fill="none" stroke="#64d2c0" stroke-width="1.6"/>`;
   let dp=`M ${x(0)} ${y(pv[0])}`;for(let i=1;i<24;i++)dp+=` L ${x(i)} ${y(pv[i])}`;
@@ -480,6 +480,10 @@ function renderDayChart(){
   let dl=`M ${x(0)} ${y(load[0])}`;for(let i=1;i<24;i++)dl+=` L ${x(i)} ${y(load[i])}`;
   s+=`<path d="${dl}" fill="none" stroke="#7aa2c8" stroke-width="2"/><line x1="0" y1="${Hh-pad}" x2="${W}" y2="${Hh-pad}" stroke="#243040"/>`;
   svg.innerHTML=s;   // static numeric SVG only
+  // G3: tick values at the existing quarter gridlines (same maxV, same y()) — HTML so they stay 12px
+  const tv=[0,1,2,3,4].map(q=>maxV*q/4),tl=GSAxis.tickLabels(tv,'kW');
+  GSAxis.set(svg,{W,H:Hh,y:tv.map((v,q)=>[Hh-pad-(Hh-2*pad)*q/4,tl[q],q%2===0]),
+    note:(lang==='en'?'peak ':'пик ')+`${ps}:00–${pe}:00`});
 }
 function renderSeasonChart(){
   const svg=$('#seasonChart'),W=560,Hh=190,pad=8,mn=['J','F','M','A','M','J','J','A','S','O','N','D'];
@@ -487,14 +491,16 @@ function renderSeasonChart(){
   const maxV=Math.max(...pv,...wind,...heat,1),gw=(W-2*pad)/12,bw=gw*0.22;
   let s=`<rect x="${pad}" y="${pad}" width="${gw*3}" height="${Hh-2*pad}" fill="rgba(77,171,247,0.05)"/>`;
   for(let q=1;q<=3;q++){const yy=Hh-pad-(Hh-2*pad)*q/4;s+=`<line x1="${pad}" y1="${yy}" x2="${W-pad}" y2="${yy}" stroke="#1a2530"/>`;}
-  s+=`<text x="${pad}" y="${pad+9}" fill="#8592a2" font-size="9" font-family="ui-monospace,monospace">kWh/мес · макс ${Math.round(maxV)}</text>`;
   for(let i=0;i<12;i++){const x0=pad+i*gw;
     const a=(Hh-2*pad)*pv[i]/maxV,b=(Hh-2*pad)*wind[i]/maxV,c=(Hh-2*pad)*heat[i]/maxV;
     s+=`<rect x="${x0+gw*0.06}" y="${Hh-pad-a}" width="${bw}" height="${a}" fill="#ffd93d" rx="2"/>`;
     s+=`<rect x="${x0+gw*0.06+bw+2}" y="${Hh-pad-b}" width="${bw}" height="${b}" fill="#64d2c0" rx="2"/>`;
     s+=`<rect x="${x0+gw*0.06+2*bw+4}" y="${Hh-pad-c}" width="${bw}" height="${c}" fill="#ff9f43" rx="2"/>`;
-    s+=`<text x="${x0+gw/2}" y="${Hh-pad+13}" text-anchor="middle" fill="#8592a2" font-size="10">${mn[i]}</text>`;}
+  }
   svg.innerHTML=s;
+  const tv=[0,1,2,3,4].map(q=>maxV*q/4),tl=GSAxis.tickLabels(tv,lang==='en'?'kWh/mo':'kWh/мес');
+  GSAxis.set(svg,{W,H:Hh,y:tv.map((v,q)=>[Hh-pad-(Hh-2*pad)*q/4,tl[q],q%2===0]),
+    x:mn.map((m,i)=>[pad+i*gw+gw/2,m])});
 }
 
 /* ---------- missions ---------- */
@@ -517,7 +523,7 @@ function renderCompare(){
   const d=(a,b)=>b-a;
   const bill=d(pin.bill,Y.bill),co2=d(pin.co2,Y.co2/1000),suf=d(pin.suf,Y.selfsuf);
   const f=(v,d)=> (v>0?'+':'−')+fmt(Math.abs(v),d);
-  el.innerHTML=`<span class="cmpchip">📌 ${eur(pin.bill)} · ${fmt(pin.suf,0)}% · ${fmt(pin.co2,1)} т</span>
+  el.innerHTML=`<span class="cmpchip">${eur(pin.bill)} · ${fmt(pin.suf,0)}% · ${fmt(pin.co2,1)} т</span>
     <span class="cmpdelta ${bill<0?'good':'bad'}">сметка ${f(bill,0)} €</span>
     <span class="cmpdelta ${suf>0?'good':'bad'}">автон. ${f(suf,0)}%</span>
     <span class="cmpdelta ${co2<0?'good':'bad'}">CO₂ ${f(co2,1)} т</span>`;
@@ -707,13 +713,13 @@ function bindUI(){
   $('#btnFull').addEventListener('click',()=>{state.sys={pv:true,wind:true,hp:true,batt:true,ev:true};syncUI();refreshAll();});
   $('#btnPin').addEventListener('click',()=>{pin={bill:Y.bill,co2:Y.co2/1000,suf:Y.selfsuf};renderCompare();});
   $('#shareBtn').addEventListener('click',async()=>{saveURL();
-    try{await navigator.clipboard.writeText(location.href);$('#shareBtn').textContent='✓';setTimeout(()=>$('#shareBtn').textContent='🔗',1200);}catch(e){prompt('Копирай линка:',location.href);}});
+    try{await navigator.clipboard.writeText(location.href);$('#shareBtn').classList.add('done');setTimeout(()=>$('#shareBtn').classList.remove('done'),1200);}catch(e){prompt('Копирай линка:',location.href);}});
   const scrub=$('#scrub');scrub.addEventListener('input',()=>{state.hour=+scrub.value;refreshDay();});
-  $('#playBtn').addEventListener('click',()=>{state.playing=!state.playing;$('#playBtn').textContent=state.playing?'❚❚':'▶';});
+  $('#playBtn').addEventListener('click',()=>{state.playing=!state.playing;$('#playBtn').textContent=state.playing?'❚❚':'▶';$('#playBtn').classList.toggle('on',state.playing);});
   $$('.spd').forEach(b=>b.addEventListener('click',()=>{state.speed=+b.dataset.h;$$('.spd').forEach(x=>x.classList.remove('active'));b.classList.add('active');}));
   $('#months').innerHTML=['ян','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'].map(n=>`<span>${n}</span>`).join('');
   $('#langBtn').addEventListener('click',toggleLang);
-  $('#helpBtn').addEventListener('click',()=>alert('GreenShift · Ниво 1 — Дом\n\nИзключи всичко („Гол дом“) и включвай системите една по една.\nⓘ до всяка стойност обяснява. 📌 запомня конфигурация за сравнение. 🔗 копира линк.\n⛶ включва режим за проектор.'));
+  $('#helpBtn').addEventListener('click',()=>alert('GreenShift · Ниво 1 — Дом\n\nИзключи всичко („Гол дом“) и включвай системите една по една.\nⓘ до всяка стойност обяснява. „Запомни това“ запазва конфигурация за сравнение. Бутонът с връзка копира линк.\nБутонът с рамка включва режим за проектор.'));
   $('#fullBtn').addEventListener('click',togglePresent);
   $('#exitPresent').addEventListener('click',togglePresent);
   tipEl=$('#tip');

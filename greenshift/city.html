@@ -5,34 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GreenShift · Ниво 2 — Град</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="tokens.css?v=2">
+<link rel="stylesheet" href="styles.css?v=26">
 <style>
-.co2box{margin-top:10px;padding-top:8px;border-top:1px solid #223040}
-.co2head{font-size:12px;color:#c9d6e2}
-.co2hint{font-size:11px;color:#8fa0b1;margin-top:2px}
-.co2strip{display:grid;grid-template-columns:repeat(168,minmax(0,1fr));height:26px;margin-top:6px;border-radius:4px;overflow:hidden;background:#0d1520}
+.co2box{margin-top:var(--s-3);padding-top:var(--s-2);border-top:1px solid var(--c-rule)}
+.co2head{font-size:var(--fs-2);font-weight:var(--fw-strong);color:var(--c-ink)}
+.co2hint{font-size:var(--fs-1);color:var(--c-ink-2);margin-top:var(--s-0)}
+.co2strip{display:grid;grid-template-columns:repeat(168,minmax(0,1fr));height:28px;margin-top:var(--s-2);border-radius:0;overflow:hidden;background:var(--c-raised)}
 .co2cell{min-width:0;height:100%}
-.co2day{box-shadow:inset 1px 0 0 rgba(0,0,0,.55)}
-.co2legend{font-size:11px;color:#8fa0b1;margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
-.co2sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-right:4px}
-.co2note{font-style:italic;opacity:.8}
-.co2cap{font-size:12px;color:#e6eef6;margin-top:6px}
-.co2credit{font-size:10px;color:#6b7b8c;margin-top:3px;font-style:italic}
+.co2day{box-shadow:inset 1px 0 0 var(--c-ground)}
+.co2legend{font-size:var(--fs-1);color:var(--c-ink-2);margin-top:var(--s-2);display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-3);align-items:center}
+.co2sw{display:inline-block;width:10px;height:10px;border-radius:var(--r-1);vertical-align:middle;margin-right:var(--s-1)}
+.co2note{color:var(--c-ink-3)}
+.co2cap{font-size:var(--fs-2);color:var(--c-ink);margin-top:var(--s-2)}
+.co2credit{font-size:var(--fs-1);color:var(--c-ink-3);margin-top:var(--s-1)}
 </style></head>
 <body class="lvl2">
 <header class="topbar">
   <div class="brand"><span class="dot"></span>GreenShift</div>
   <div class="level"><a class="lvlink" href="index.html">Ниво 1 · Дом</a> → <b>Ниво 2 · Град</b> → <a class="lvlink" href="level3.html">Ниво 3 · Държава</a></div>
   <div class="topright">
-    <button id="shareBtn" class="chip" aria-label="Копирай линк" title="Копирай линк">🔗</button>
-    <button id="fullBtn" class="chip" aria-label="Режим за проектор" title="Режим за проектор">⛶</button>
+    <button id="shareBtn" class="chip icon i-link" aria-label="Копирай линк" title="Копирай линк"></button>
+    <button id="fullBtn" class="chip icon i-max" aria-label="Режим за проектор" title="Режим за проектор"></button>
     <button id="langBtn" class="chip" aria-label="Смяна на език">EN</button>
     <button id="helpBtn" class="chip" aria-label="Помощ">?</button>
   </div>
 </header>
 
 <main class="wrap">
-  <section class="scene cityscene" aria-label="Град в разрез">
+  <section class="scene cityscene haskey" aria-label="Град в разрез">
     <svg id="citySvg" viewBox="0 0 900 500" preserveAspectRatio="xMidYMid meet">
       <defs>
         <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
@@ -122,8 +123,16 @@
         <text id="labImp" x="560" y="330">0 MW</text>
       </g>
     </svg>
+    <div class="mapkey" id="cityKey" role="note" aria-label="Легенда на сцената">
+      <div class="row"><span><i style="background:var(--d-batt)"></i><span data-k="keyBatt">Батерия: височина = заряд, %</span></span>
+        <span><i class="dot" style="background:#a98ff0"></i><span data-k="keyImp">Внос: точки = поток, MW</span></span></div>
+      <div class="row enc"><span><i style="background:#5a6b7a"></i><span data-k="keyOff">сиво число = 0 MW</span></span>
+        <span><i style="background:var(--st-warn)"></i><span data-k="keyWarn">заряд &lt; 15 %</span></span>
+        <span><i style="background:var(--st-crit)"></i><span data-k="keyCrit">изтощена &lt; 2 %</span></span></div>
+    </div>
+    <div class="simclock" id="simClock" aria-live="off"><span class="k">Симулационно време</span><span class="v">—</span></div>
     <div class="sceneglow" id="sceneglow"></div>
-    <button id="exitPresent" class="exitpresent" aria-label="Изход">✕</button>
+    <button id="exitPresent" class="exitpresent icon i-x" aria-label="Изход"></button>
   </section>
 
   <section class="panel">
@@ -166,7 +175,7 @@
       <span><span data-k="lUn">Недостиг</span> <b id="lUn">0</b></span>
     </div>
     <div class="cmp" id="cmp">
-      <button id="btnPin" class="pbtn small" data-k="pin">📌 Запомни това</button>
+      <button id="btnPin" class="pbtn small icon lead i-pin" data-k="pin">Запомни това</button>
       <div id="cmpBody" class="cmpbody" data-k="cmpHint">Запомни конфигурация, после промени нещо — ще видиш разликата.</div>
     </div>
   </section>
@@ -275,12 +284,12 @@
   </div>
 </section>
 
-<footer class="src">Данни: PVGIS (JRC/ЕС) 2005–2016 по час · CO₂ газ 400 g/kWh, въглища 1000 g/kWh, внос 275 g/kWh · въглеродна цена 80 €/t · 100 000 жители, зимна седмица · учебен модел, не инвестиционен съвет.</footer>
+<footer class="src">Данни: PVGIS (JRC/ЕС) 2005–2016 по час · CO₂ газ 400 g/kWh, въглища 1000 g/kWh, внос 275 g/kWh · въглеродна цена 80 €/t CO₂ · 100 000 жители, зимна седмица · учебен модел, не инвестиционен съвет.</footer>
 
 <div id="helpModal" class="modal" hidden>
   <div class="modalbg"></div>
   <div class="modalbox" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-    <div class="modalhead"><h2 id="helpTitle">GreenShift · Ниво 2 — Град</h2><button id="helpClose" class="chip" aria-label="Затвори">✕</button></div>
+    <div class="modalhead"><h2 id="helpTitle">GreenShift · Ниво 2 — Град</h2><button id="helpClose" class="chip icon i-x" aria-label="Затвори"></button></div>
     <div class="modalbody">
       <h3>Какво гледаш</h3>
       <p>100 000 жители, една зимна седмица (14–20 януари), часова стъпка. Товарът е синтетичен профил (4,8 MWh/човек годишно) с утринен и вечерен пик. Слънцето и вятърът са реални, по час, от PVGIS за Ловеч.</p>
@@ -294,9 +303,9 @@
         <li><b>H</b> = (3·хидро + 5·газ + 6·въглища)/S<sub>base</sub> + 1,2 (синхронен компенсатор) + 1,0 (grid-forming батерия), в секунди.</li>
         <li><b>RoCoF (мрежа)</b> = ΔP · 50 / (2 · (H + 3,0) · 9000) — инерцията и мощността на националната система.</li>
         <li><b>CO₂ интензитет</b> = Σ(MWh × g/kWh) / доставени MWh; газ 400, въглища 1000, внос 275, слънце 45, вятър 11, хидро 24.</li>
-        <li><b>Цена</b> = гориво + CO₂ × 80 €/t + внос + недостиг + синхронен компенсатор.</li>
+        <li><b>Цена</b> = гориво + CO₂ × 80 €/t CO₂ + внос + недостиг + синхронен компенсатор.</li>
         <li><b>Гориво (без въглерод)</b>: газ CHP <b>55 €/MWh</b> (≈3 €/GJ при КПД 55 %), въглища <b>35 €/MWh</b> (≈38 % КПД).</li>
-        <li><b>Въглеродна цена</b>: газ 400 g/kWh → +32 €/MWh; въглища 1000 g/kWh → +80 €/MWh, при 80 €/t.</li>
+        <li><b>Въглеродна цена</b>: газ 400 g/kWh → +32 €/MWh; въглища 1000 g/kWh → +80 €/MWh, при 80 €/t CO₂.</li>
         <li>Внос: 120 €/MWh дневен, 60 €/MWh нощен (арбитраж); недостиг 2000 €/MWh; синхронен компенсатор 2 €/MWh.</li>
         <li><b>PM2.5</b> = 2,2 × средни въглищни MW + 0,35 × средни газови MW (вносът не замърсява града).</li>
         <li><b>Земя</b> = 1,8 ha/MWp PV + 1,2 ha/MW вятър. <b>Вода</b> = 1,8 m³/MWh въглища + 0,7 газ.</li>
@@ -311,7 +320,8 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="data.js?v=20"></script>
 <script src="icons.js?v=20"></script>
-<script src="city.js?v=24"></script>
+<script src="ui-common.js?v=1"></script>
+<script src="city.js?v=26"></script>
 <script src="learn-goals.js?v=1"></script>
 </body>
 </html>

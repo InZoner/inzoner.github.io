@@ -1,0 +1,127 @@
+/* =====================================================================
+   GreenShift design tokens — direction "Grid Ledger" (G2, 27.12.2026)
+   One source of truth. styles.css and the page-level <style> blocks
+   consume ONLY these custom properties; no raw hex outside this file
+   except inside the SVG scenes (illustration layer, see TOKENS.md).
+   Contrast ratios are computed (WCAG 2.2), listed in reports/design/TOKENS.md.
+   ===================================================================== */
+:root{
+  color-scheme: dark;
+
+  /* ---- colour: neutrals (warm graphite, not navy) ---- */
+  --c-ground:      #0F1113;   /* page */
+  --c-surface:     #15181B;   /* panels */
+  --c-raised:      #1C2024;   /* inputs, tracks, chips */
+  --c-scrim:       rgba(10,11,13,.78);  /* overlays on the scene */
+  --c-rule:        #2A2F35;   /* hairlines — structure, not components */
+  --c-rule-strong: #3A4148;   /* section separators */
+  --c-ctrl-line:   #67707A;   /* control borders, ≥3:1 on every surface */
+  --c-ink:         #ECEAE4;   /* primary text   14.8:1 on surface */
+  --c-ink-2:       #B9B6AE;   /* secondary text  8.8:1 */
+  --c-ink-3:       #96938C;   /* tertiary text   5.8:1 (never below 12px) */
+
+  /* ---- colour: interaction (the only "brand" hue) ---- */
+  --c-accent:      #4CC38A;   /* interactive + selected state  8.0:1 */
+  --c-accent-ink:  #06140D;   /* text on accent fill            8.5:1 */
+  --c-accent-weak: #15291F;   /* selected background */
+  --c-accent-line: #2C6B4C;   /* selected border */
+  --c-focus:       #F2C14E;   /* focus ring — amber so it never reads as "selected" */
+
+  /* ---- colour: semantic (judgement on a value, never decoration) ---- */
+  --c-good:        #4CC38A;
+  --c-bad:         #F07A72;
+  --c-warn:        #E5B04F;
+  --c-good-weak:   #15291F;
+  --c-good-line:   #2C6B4C;
+
+  /* ---- colour: data (one hue per energy carrier, Electricity-Maps-style) ---- */
+  --d-solar:   #F2C14E;
+  --d-wind:    #7CCBDB;
+  --d-hydro:   #5B9BDB;
+  --d-batt:    #6AAFEA;
+  --d-heat:    #E9955E;
+  --d-gas:     #E9955E;
+  --d-nuclear: #B99AE6;
+  --d-coal:    #9A918B;
+  --d-load:    #8FA9C4;
+  --d-import:  #F07A72;
+  --d-export:  #4CC38A;
+
+  /* ---- type: system stacks only (works offline, full Cyrillic) ---- */
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Ubuntu", "Noto Sans", "DejaVu Sans", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, "Cascadia Mono", "Ubuntu Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  /* scale: 1.2 (minor third) on a 14px dashboard base */
+  --fs-1: 12px;   /* captions, axis ticks — the floor, nothing smaller */
+  --fs-2: 13px;   /* labels, secondary */
+  --fs-3: 14px;   /* body / controls */
+  --fs-4: 16px;   /* panel titles */
+  --fs-5: 19px;   /* KPI value */
+  --fs-6: 23px;   /* lead KPI on small screens */
+  --fs-7: 28px;   /* lead KPI */
+  --fs-8: 34px;   /* projector KPI */
+  --lh-tight: 1.15;
+  --lh-body:  1.45;
+  --fw-regular: 400;
+  --fw-medium:  500;
+  --fw-strong:  600;   /* ceiling: nothing heavier than 600 */
+  --track-caps: .06em; /* uppercase section labels only */
+
+  /* ---- space: 4px base ---- */
+  --s-0: 2px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --page-max: 1400px;
+  --tap: 44px;         /* minimum touch target */
+  --tap-fine: 32px;    /* minimum target with a fine pointer */
+
+  /* ---- radii: almost square; round only where shape carries meaning ---- */
+  --r-0: 0;
+  --r-1: 2px;          /* controls, chips, inputs */
+  --r-2: 4px;          /* panels, scene, modal */
+  --r-pill: 999px;     /* switch track, slider thumb, status dot — nothing else */
+
+  /* ---- elevation: flat by default; shadow only for things that float ---- */
+  --shadow-0: none;
+  --shadow-float: 0 8px 24px rgba(0,0,0,.45), 0 0 0 1px var(--c-rule-strong);
+
+  /* ---- motion (contract: reports/design/G2-REPORT.md §Motion) ---- */
+  --dur-quick: 120ms;  /* hover / press feedback */
+  --dur-set:   240ms;  /* a value or state changed (toggle, bar, chart) */
+  --dur-move:  400ms;  /* something moved or appeared — the ceiling for UI feedback */
+  --dur-flow:  2.4s;   /* physical energy flow; continuous, information-bearing */
+  --dur-flow-fast: 1.5s; /* secondary continuous cues: interconnector dashes, smoke plume, import dots */
+  --dur-attn:  1.2s;   /* attention mark total: --dur-set in, hold, --dur-move out; plays once */
+  --ease:      cubic-bezier(.2,0,0,1);   /* one curve for every UI transition */
+  --ease-flow: linear;                   /* constant speed = constant power */
+}
+
+/* Icon set: Lucide (ISC licence, lucide.dev) — inline SVG masks, recoloured by currentColor. No emoji. */
+:root{
+  --i-link:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71%22/%3E%3Cpath d=%22M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71%22/%3E%3C/svg%3E");
+  --i-maximize:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 3H5a2 2 0 0 0-2 2v3%22/%3E%3Cpath d=%22M21 8V5a2 2 0 0 0-2-2h-3%22/%3E%3Cpath d=%22M3 16v3a2 2 0 0 0 2 2h3%22/%3E%3Cpath d=%22M16 21h3a2 2 0 0 0 2-2v-3%22/%3E%3C/svg%3E");
+  --i-x:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M18 6 6 18%22/%3E%3Cpath d=%22m6 6 12 12%22/%3E%3C/svg%3E");
+  --i-check:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E");
+  --i-pin:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 17v5%22/%3E%3Cpath d=%22M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z%22/%3E%3C/svg%3E");
+  --i-play:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 3 20 12 6 21z%22 fill=%22%23000%22/%3E%3C/svg%3E");
+  --i-pause:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%2214%22 y=%224%22 width=%224%22 height=%2216%22 rx=%221%22 fill=%22%23000%22/%3E%3Crect x=%226%22 y=%224%22 width=%224%22 height=%2216%22 rx=%221%22 fill=%22%23000%22/%3E%3C/svg%3E");
+  --i-help:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22/%3E%3Cpath d=%22M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3%22/%3E%3Cpath d=%22M12 17h.01%22/%3E%3C/svg%3E");
+}
+
+/* ---- G3: status scale — urgency of a STATE (storage, curtailment, reserve, threshold KPIs) ----
+   Kept apart from identity hues (--d-*, the L3 node colours) and from deltas (--c-good/--c-bad).
+   "ok" is deliberately quiet: a normal state gets no colour, so green never has to mean "fine". */
+:root{
+  --st-ok:        #96938C;   /* = ink-3; 5.81:1 on surface */
+  --st-warn:      #E5B04F;   /* 9.04:1 on surface */
+  --st-crit:      #F07A72;   /* 6.56:1 on surface */
+  --st-warn-weak: #2A2213;
+  --st-crit-weak: #2E1715;
+  --st-mark:      8px;       /* square marker; never round, round = a map node */
+  /* chart axes: tick plate under HTML tick labels laid over the plot */
+  --c-tick-bg:    rgba(15,17,19,.86);
+}
