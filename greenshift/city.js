@@ -269,6 +269,8 @@ const TIPS={
   preset1:'0 MW въглища · 150 MWp PV · 100 MW вятър · 200 MWh батерия · синхронен компенсатор · свързана мрежа. Въглеродът пада наполовина.',
   preset2:'Дункелфлауте: слънце 45 %, вятър 60 %, −5 °C, 50 % термопомпи. Газът върши тежката работа.',
   preset3:'Гранични условия: 0 MW въглища · 0 MW газ · внос 0 MW · остров · grid-forming · 300 MWp + 300 MW + 400 MWh. Показва цената на пълната независимост: недостиг в тъмните часове.',
+  preset4:'Слънчев и ветровит ден при малка батерия и внос ≤ 20 MW: излишъкът се ограничава. (ENTSO-E Summer Outlook 2026)',
+  preset5:'Батерия 400 MWh с нощен арбитраж: зарежда евтино, продава в пика. (electricity.trade, 2026)',
   arb:'Арбитраж: батерията купува евтин нощен ток (01–05ч, ~60 €/MWh) и го продава/ползва в пика вместо скъпата централа. Затова батерията има смисъл и без излишък от ВЕИ.',
   unservedF:'Недостиг = товар − (ВЕИ + газ + въглища + батерия + V2G + внос). Показваме и пика (MW) и общата енергия (MWh, % от седмичния товар). Пикът решава дали релетата изключват; енергията — колко е болезнено.',
   curtF:'Отрязан излишък = ВЕИ, който е спрян, защото не е могъл да се съхрани или изнесе. Мерна единица: MWh за седмицата и % от ВЕИ производството.',
@@ -312,6 +314,8 @@ const TIPS={
   preset1:'0 MW coal · 150 MWp PV · 100 MW wind · 200 MWh battery · synchronous condenser · interconnected. Carbon halves.',
   preset2:'Dunkelflaute: solar 45 %, wind 60 %, −5 °C, 50 % heat pumps. Gas does the heavy lifting.',
   preset3:'0 MW coal · 0 MW gas (CHP off) · imports 0 MW · islanded · grid-forming · 300 MWp + 300 MW + 400 MWh. 99 % weekly RES energy, but the dark hours go unserved.',
+  preset4:'Sunny and windy with a small battery and imports ≤ 20 MW: surplus is curtailed. (ENTSO-E Summer Outlook 2026)',
+  preset5:'400 MWh battery with night arbitrage: charges cheap, sells at the peak. (electricity.trade, 2026)',
   arb:'Arbitrage: the battery buys cheap night power (01–05h, ~60 €/MWh) and uses it at peak instead of the expensive unit. This is why a battery earns its keep even with no renewable surplus.',
   unservedF:'Unserved = demand − (RES + gas + coal + battery + V2G + imports). We show both the peak (MW) and the total energy (MWh, % of weekly demand).',
   curtF:'Curtailment = renewable energy switched off because it could not be stored or exported. Reported in MWh and % of RES output.',
@@ -359,7 +363,19 @@ const PRESETS=[
   d_en:'Boundary conditions: 0 MW coal · 0 MW gas (CHP off) · 0 MW imports · islanded · 400 MWh grid-forming · 300 MWp + 300 MW. Result: ~99 % RES, but ~23 % unserved in the dark hours.',
   set:{pvMW:300,windMW:300,hydroMW:20,chpMW:60,coalMW:0,bessMWh:400,importCap:0,windSite:3.0,
        hpShare:30,evShare:10,v2g:true,dr:true,dunkel:false,syncon:true,arb:false,gfm:true,
-       gridMode:'island',tempOffset:0,pvOn:true,windOn:true,hydroOn:true,chpOn:false,coalOn:false,bessOn:true}}];
+       gridMode:'island',tempOffset:0,pvOn:true,windOn:true,hydroOn:true,chpOn:false,coalOn:false,bessOn:true}},
+ {id:'pCurt', bg:'РЕС ограничаване', en:'RES curtailment',
+  d_bg:'Слънчев и ветровит ден: 300 MWp PV · 150 MW вятър · батерия 40 MWh (пълни се бързо) · внос ≤ 20 MW · мека седмица +4 °C. Излишъкът, който не се съхранява, се ограничава. (източник: ENTSO-E Summer Outlook 2026)',
+  d_en:'Sunny and windy: 300 MWp PV · 150 MW wind · 40 MWh battery (fills fast) · imports ≤ 20 MW · mild week +4 °C. Surplus that cannot be stored is curtailed. (source: ENTSO-E Summer Outlook 2026)',
+  set:{pvMW:300,windMW:150,hydroMW:8,chpMW:20,coalMW:0,bessMWh:40,importCap:20,windSite:3.0,
+       hpShare:30,evShare:10,v2g:false,dr:false,dunkel:false,syncon:false,arb:false,gfm:false,
+       gridMode:'sync',tempOffset:4,pvOn:true,windOn:true,hydroOn:true,chpOn:true,coalOn:false,bessOn:true}},
+ {id:'pArb', bg:'Нощен арбитраж', en:'Night arbitrage',
+  d_bg:'Батерия 400 MWh с нощен арбитраж: зарежда се евтино и се разрежда в пика. 150 MWp PV · 100 MW вятър · внос ≤ 80 MW. (източник: electricity.trade, батерии в България, 2026)',
+  d_en:'400 MWh battery with night arbitrage: charges cheap, discharges at the peak. 150 MWp PV · 100 MW wind · imports ≤ 80 MW. (source: electricity.trade, Bulgaria batteries, 2026)',
+  set:{pvMW:150,windMW:100,hydroMW:8,chpMW:60,coalMW:0,bessMWh:400,importCap:80,windSite:3.0,
+       hpShare:30,evShare:10,v2g:true,dr:false,dunkel:false,syncon:false,arb:true,gfm:false,
+       gridMode:'sync',tempOffset:0,pvOn:true,windOn:true,hydroOn:true,chpOn:true,coalOn:false,bessOn:true}}];
 
 const KEY_EL={pvMW:'sPv',windMW:'sWind',hydroMW:'sHydro',chpMW:'sChp',coalMW:'sCoal',bessMWh:'sBess',
   importCap:'sImp',windSite:'sSite',hpShare:'sHp',evShare:'sEv',
@@ -449,16 +465,16 @@ function buildScene(){
   smokeGroups.coal=$('#coalSmoke'); smokeGroups.gas=$('#gasSmoke');
   for(let i=0;i<7;i++){
     {const c=el('circle',{cx:0,cy:0,r:9,fill:'#b9c2cc',opacity:0,class:'smk'});
-     c.style.animationDelay=(-(i/7)*1.4).toFixed(2)+'s';smokeGroups.coal.appendChild(c);}
+     c.style.animationDelay=(-(i/7)*1.4).toFixed(2)+'s';c.style.setProperty('--k',(i/7).toFixed(3));smokeGroups.coal.appendChild(c);}
     {const c=el('circle',{cx:0,cy:0,r:6,fill:'#cdd6de',opacity:0,class:'smk'});
-     c.style.animationDelay=(-(i/7)*1.7).toFixed(2)+'s';smokeGroups.gas.appendChild(c);}
+     c.style.animationDelay=(-(i/7)*1.7).toFixed(2)+'s';c.style.setProperty('--k',(i/7).toFixed(3));smokeGroups.gas.appendChild(c);}
   }
   // import particles
   const ip=$('#importParticles');
   {const w=$('#importWire'), d=w&&w.getAttribute('d');
    [...ip.querySelectorAll('circle')].forEach((c,i)=>{
      if(d){c.style.offsetPath='path("'+d+'")';}
-     c.style.animationDelay=(-(i/10)*1.4)+'s';
+     c.style.animationDelay=(-(i/10)*1.4)+'s';c.style.setProperty('--k',(i/10).toFixed(3));
      c.setAttribute('fill','#a98ff0');
    });}
   $('#days').innerHTML=[1,2,3,4,5,6,7].map(d=>`<span>${lang==='bg'?'ден':'day'} ${d}</span>`).join('');
@@ -585,6 +601,56 @@ function renderFreqChart(){
   svg.appendChild(el('line',{x1:X(hourIdx),y1:8,x2:X(hourIdx),y2:H-PB,stroke:'#2fd27e','stroke-width':1.2}));
 }
 
+/* ---------- hour-by-hour carbon-intensity strip (idea: NESO Carbon Intensity; own code) ----------
+ * Unit derivation (checked against simulate() ~line 170 and kpis() ~line 197):
+ *   em (kg per hour) = Σ P[MW] · c[g/kWh] · 1 h · 1000 kWh/MWh / 1000 g/kg  = Σ P · c   (kg)
+ *   served (MWh per hour) = dem − un, both MW averaged over the 1-hour step.
+ *   intensity_k [g/kWh] = em_k [kg] / served_k [MWh]  — kg/MWh is numerically g/kWh.
+ *   Served-weighted mean over the week = Σ em / Σ served = kpis().co2 (same formula).
+ * Hours with served ≤ 0 get 0 in co2Hourly() (zero weight in the mean) and grey in the strip.
+ * Colour bands are TEACHING BANDS chosen for this lesson (not official values):
+ *   ≤250 g/kWh green → 450 amber → ≥650 red; linear between stops. The stops sit inside the
+ *   model's range (gas 400, coal 1000 g/kWh) so the baseline week shows variation, not one colour. */
+const CO2_BANDS=[[250,[61,220,132]],[450,[255,182,72]],[650,[255,107,110]]];
+const CO2_GREY='#3a4450';
+const rgbHex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+function co2Color(v){
+  if(v<=CO2_BANDS[0][0]) return rgbHex(CO2_BANDS[0][1]);
+  for(let i=1;i<CO2_BANDS.length;i++){
+    const [b,cb]=CO2_BANDS[i], [a,ca]=CO2_BANDS[i-1];
+    if(v<=b){const t=(v-a)/(b-a); return rgbHex(ca.map((x,j)=>x+(cb[j]-x)*t));}
+  }
+  return rgbHex(CO2_BANDS[CO2_BANDS.length-1][1]);
+}
+/* per-hour g/kWh for the current RES (168 finite numbers ≥ 0) */
+function co2Hourly(){
+  if(!RES) return [];
+  return RES.hours.map(h=>{const s=h.dem-h.un; const v=s>0?h.em/s:0; return Number.isFinite(v)&&v>0?v:0;});
+}
+function renderCo2Strip(){
+  const box=$('#co2Strip'); if(!box||!RES) return;
+  const hrs=RES.hours, vals=co2Hourly(), bg=lang==='bg';
+  const served=k=>hrs[k].dem-hrs[k].un>0;
+  let lo=null, hi=null;
+  hrs.forEach((h,k)=>{ if(served(k)){ if(lo===null||vals[k]<vals[lo]) lo=k; if(hi===null||vals[k]>vals[hi]) hi=k; } });
+  const dayLbl=k=>(bg?'Ден ':'Day ')+(Math.floor(k/24)+1)+', '+String(k%24).padStart(2,'0')+':00';
+  /* innerHTML is safe here: every interpolated value is a number or a fixed string built above (no user input). */
+  box.innerHTML=hrs.map((h,k)=>{
+    const ok=served(k);
+    const tip=ok?`${dayLbl(k)} — ${Math.round(vals[k])} g/kWh`:`${dayLbl(k)} — ${bg?'няма доставка':'no supply'}`;
+    return `<div class="co2cell${k%24===0?' co2day':''}" style="background:${ok?co2Color(vals[k]):CO2_GREY}" title="${tip}"></div>`;
+  }).join('');
+  $('#co2Title').textContent=bg?'Въглероден интензитет по час — седмицата (g CO₂/kWh)':'Carbon intensity by hour — the week (g CO₂/kWh)';
+  $('#co2Hint').textContent=bg?'Кога да зареждаш EV или да пускаш термопомпата: търси зелените часове.':'When to charge an EV or run a heat pump: look for the green hours.';
+  $('#co2Legend').innerHTML=[[CO2_BANDS[0][0]+' и по-малко',rgbHex(CO2_BANDS[0][1])],[CO2_BANDS[1][0],rgbHex(CO2_BANDS[1][1])],[CO2_BANDS[2][0]+' и повече',rgbHex(CO2_BANDS[2][1])],['—',CO2_GREY]]
+    .map(([t,c],i)=>`<span><i class="co2sw" style="background:${c}"></i>${i===3?(bg?'няма доставка':'no supply'):t}</span>`).join('')+
+    `<span class="co2note">${bg?'Граници за урока, не официални стойности.':'Teaching bands for this lesson, not official values.'}</span>`;
+  $('#co2Caption').textContent=lo===null?'—':(bg
+    ?`Най-чист час: ${dayLbl(lo)} (${Math.round(vals[lo])} g/kWh) · Най-мръсен: ${dayLbl(hi)} (${Math.round(vals[hi])} g/kWh)`
+    :`Cleanest hour: ${dayLbl(lo)} (${Math.round(vals[lo])} g/kWh) · Dirtiest: ${dayLbl(hi)} (${Math.round(vals[hi])} g/kWh)`);
+  $('#co2Credit').textContent='Idea: NESO Carbon Intensity';
+}
+
 /* ---------- scene animation ---------- */
 function renderScene(k){
   const h=RES.hours[k], D=RES.hours;
@@ -700,7 +766,7 @@ function syncSwitches(){
 let sceneDirty=true;
 function refresh(fromScrub){ sceneDirty=true;
   syncSwitches();
-  recompute(); renderMetrics(); renderMissions(); renderWeekChart(); renderFreqChart();
+  recompute(); renderMetrics(); renderMissions(); renderWeekChart(); renderFreqChart(); renderCo2Strip();
   if(fromScrub!==true) hourIdx=Math.min(hourIdx,WEEK_LEN-1);
   renderScene(hourIdx); saveURL();
 }
@@ -841,7 +907,7 @@ function boot(){
   pin={co2:K.co2,cost:K.cost,res:K.res,un:K.unPct,pm:K.pm}; renderCompare();
   if(!hadState){const d=$('#presetDesc');if(d)d.textContent=lang==='bg'?PRESETS[0].d_bg:PRESETS[0].d_en;}
   requestAnimationFrame(tick);
-  window.GS2={simulate,state,kpis,presets:PRESETS,applyPreset,refresh,
+  window.GS2={simulate,state,kpis,co2Hourly:()=>co2Hourly(),presets:PRESETS,applyPreset,refresh,
     set:(k,v)=>{state[k]=v;syncUI();refresh();},get result(){return RES;},get k(){return K;},missions,
     setHour:v=>{hourIdx=v;$('#scrub').value=String(v);renderScene(v);}};
 }

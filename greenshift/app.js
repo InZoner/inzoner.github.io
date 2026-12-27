@@ -408,6 +408,7 @@ function initFlows(){
         c.setAttribute('fill',isHalo?'url(#dotGlow)':cfg.c);
         c.style.offsetPath='path("'+d+'")';
         c.style.animationDelay=(-(i/cfg.n)*2.4)+'s';
+        c.style.setProperty('--k',(i/cfg.n).toFixed(3));
         c.style.opacity='0';
         grp.appendChild(c); arr.push(c);
       }
@@ -582,7 +583,10 @@ const TIPS={bg:{
  prices:'Цени: пик, извън пик, равна, изкупуване. Нето-измерване = продаваш на цената на купуване (1:1).',
  capex:'CAPEX = инвестиция. Въведи единични цени, за да видиш изплащане, NPV (20 г., 4%) и ROI. Износът на батерията е в €/kWh.',
  evsched:'График на колата: пробег на ден, часове извън дома и минимален заряд преди тръгване.',
- missions:'Изпълни условията, променяйки настройките. Проверява се автоматично след всяка промяна.'},
+ missions:'Изпълни условията, променяйки настройките. Проверява се автоматично след всяка промяна.',
+ preset0:'Студена зима (−6 °C), термопомпа, пик 18–22 ч, без кола. Показва колко тежи вечерният пик за дома. (източник: Novinite/ESO, 2026)',
+ preset1:'Колата захранва къщата вечер (V2H/V2G, дял 80 %), без домашна батерия. (източник: IEA, Vehicle-to-grid technology, 2026)',
+ preset2:'Лято, 12 kWp, без батерия и кола: излишъкът се продава по цена за износ, без нетно измерване. (източник: bul-pow.com, 2026)'},
 en:{
  ...EN_TIPS_EXTRA,
  selfsuf:'Self-sufficiency: share of yearly demand you cover yourself instead of buying from the grid.',
@@ -602,7 +606,10 @@ en:{
  prices:'Prices: peak, off-peak, flat, export. Net metering = sell at the buying price (1:1).',
  capex:'CAPEX = investment. Enter unit costs to see payback, NPV (20y, 4%) and ROI. Battery wear is €/kWh.',
  evsched:'Car schedule: daily distance, away hours and minimum charge before departure.',
- missions:'Meet the conditions by changing settings. Checked automatically.'}
+ missions:'Meet the conditions by changing settings. Checked automatically.',
+ preset0:'Cold winter (−6 °C), heat pump on, peak 18–22 h, no car. Shows how much the evening peak weighs on the house. (source: Novinite/ESO, 2026)',
+ preset1:'The car powers the house in the evening (V2H/V2G, 80 % share), no home battery. (source: IEA, Vehicle-to-grid technology, 2026)',
+ preset2:'Summer, 12 kWp, no battery and no car: surplus is sold at the export price, no net metering. (source: bul-pow.com, 2026)'}
 };
 let tipEl=null;
 function showTip(btn){
@@ -648,7 +655,25 @@ function syncUI(){
   $('#vMinSoc').textContent=state.evMinSoc;
   $('#srcGround').checked=state.source==='ground';$('#srcAir').checked=state.source==='air';
 }
+/* ---------- ready scenarios (cited) ---------- */
+const PRESETS_L1=[
+  {set:{pvKwp:6,battKwh:10,evKwh:60,v2gShare:50,v2h:false,v2g:false,tou:true,netMeter:false,peakStart:18,peakEnd:22,tset:21,ins:2,city:'lovech',stress:true,hour:354},
+   sys:{pv:true,wind:true,hp:true,batt:true,ev:false}},
+  {set:{pvKwp:6,battKwh:0,evKwh:60,v2gShare:80,v2h:true,v2g:true,tou:true,netMeter:false,peakStart:18,peakEnd:22,tset:21,ins:2,city:'lovech',stress:false,hour:354},
+   sys:{pv:true,wind:false,hp:false,batt:false,ev:true}},
+  {set:{pvKwp:12,battKwh:0,evKwh:60,v2gShare:50,v2h:false,v2g:false,tou:true,netMeter:false,peakStart:18,peakEnd:22,tset:21,ins:2,city:'lovech',stress:false,hour:3996},
+   sys:{pv:true,wind:false,hp:false,batt:false,ev:false}}
+];
+function applyPresetL1(i){
+  const p=PRESETS_L1[i];
+  Object.assign(state,p.set); Object.assign(state.sys,p.sys);
+  const sc=$('#scrub'); if(sc)sc.value=state.hour;
+  syncUI(); refreshAll();
+  const d=$('#presetDesc'); if(d)d.textContent=(TIPS[lang]||TIPS.bg)['preset'+i];
+}
+
 function bindUI(){
+  $$('.presetbtn').forEach((b,i)=>b.addEventListener('click',()=>applyPresetL1(i)));
   const num=(id,key)=>{const el=$(id);if(el)el.addEventListener('input',()=>{state[key]=parseFloat(el.value)||0;refreshAll();});};
   const rng=(id,key,lab,dec0)=>{const el=$(id);if(!el)return;
     el.addEventListener('input',()=>{state[key]=parseFloat(el.value);if(lab)$(lab).textContent=dec0?state[key]:state[key].toFixed(1);refreshAll();});};
@@ -715,7 +740,8 @@ function animateWind(dt){
   const on=state.sys.wind&&state.windKw>0;
   const w=on?(Y.wind[curIdx]||0):0;
   const frac=on?clamp(w/Math.max(0.08,state.windKw),0,1):0;
-  const deg=(on?8+frac*700:0)*dt;
+  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;  // no JS spin either
+  const deg=(on&&!still?8+frac*700:0)*dt;
   if(deg>0){windRot+=deg;const b=$('#windBlades');if(b)b.setAttribute('transform',`rotate(${windRot.toFixed(1)} 150 215)`);}
   const halo=$('#windHalo');if(halo)halo.setAttribute('opacity',(on?0.15+frac*0.55:0).toFixed(2));
 }
@@ -733,7 +759,7 @@ function loop(t){
 }
 
 /* ---------- i18n ---------- */
-const LANG={en:{selfsuf:'Self-sufficiency',bill:'Bill / year (opex)',co2:'CO₂ / year',comfort:'Comfort',
+const LANG={en:{presets:'Ready scenarios',pL1a:'Winter evening, heat pump',pL1b:'V2H evening',pL1c:'Summer solar, no net metering',selfsuf:'Self-sufficiency',bill:'Bill / year (opex)',co2:'CO₂ / year',comfort:'Comfort',
   selfcon:'Self-consumption',v2h:'From the car (V2H/V2G)',imp:'Grid import',exp:'Grid export',
   daytitle:'Current day — 24 h',seastitle:'Seasonal mismatch (key!)',systems:'Systems',consumption:'Consumption',
   sizing:'Sizes',place:'Location & roof',settings:'Settings',prices:'Prices & tariff',evsched:'Car — schedule',

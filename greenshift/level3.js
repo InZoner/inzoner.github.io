@@ -235,7 +235,9 @@ const TIPS = {
     preset1: 'Изход до 2035 с 8 GW солар, 2 GW вятър и 6 GWh батерии — виж дали стига.',
     preset2: 'Изход до 2030 + 1 000 MW SMR: по-бързо, но с нова ядрена мощност.',
     preset3: 'Изход до 2038, но януари–март са тъмни и тихи. Най-тежкият тест.',
-    preset4: '100 % ВЕИ опит: 20 GW солар, 6 GW вятър, 20 GWh батерии, без газ и въглища.'
+    preset4: '100 % ВЕИ опит: 20 GW солар, 6 GW вятър, 20 GWh батерии, без газ и въглища.',
+    preset5: 'Зимен пик при внос до 500 MW, 60 % термопомпи, Дункелфлауте. (източник: ENTSO-E Winter Outlook 2025-26)',
+    preset6: 'Пролет, обед: 12 GW солар, износ изключен. Излишъкът не може да се изнесе. (източник: entsoemcp.com, отрицателни цени БГ)'
   },
   en: {
     co2: 'CO₂ intensity = Σ(delivered MWh × g/kWh) / Σ delivered MWh. Factors: coal 1000, gas 400, imports 275, nuclear 12, solar 45, wind 11, hydro 24 g/kWh.',
@@ -269,7 +271,9 @@ const TIPS = {
     preset1: 'Exit by 2035 with 8 GW solar, 2 GW wind, 6 GWh storage — see if it is enough.',
     preset2: 'Exit by 2030 plus 1000 MW SMR: faster, with new nuclear.',
     preset3: 'Exit by 2038 but Jan–Mar are dark and calm. The hardest test.',
-    preset4: '100 % RES attempt: 20 GW solar, 6 GW wind, 20 GWh storage, no gas, no coal.'
+    preset4: '100 % RES attempt: 20 GW solar, 6 GW wind, 20 GWh storage, no gas, no coal.',
+    preset5: 'Winter peak with imports capped at 500 MW, 60 % heat pumps, Dunkelflaute. (source: ENTSO-E Winter Outlook 2025-26)',
+    preset6: 'Spring noon: 12 GW solar, export off. Surplus cannot leave the country. (source: entsoemcp.com, Bulgaria negative prices)'
   }
 };
 const tipsFor = l => TIPS[l === 'en' ? 'en' : 'bg'];
@@ -502,6 +506,90 @@ function labels() { return lang === 'bg'
   ? { solar: 'Слънце', wind: 'Вятър', hydro: 'Хидро', nuclear: 'Ядрена', coal: 'Въглища', gas: 'Газ', imp: 'Внос', demand: 'Товар' }
   : { solar: 'Solar', wind: 'Wind', hydro: 'Hydro', nuclear: 'Nuclear', coal: 'Coal', gas: 'Gas', imp: 'Import', demand: 'Demand' }; }
 
+/* ---------- сравнение на запазени сценарии (PLEXOS/HOMER-стил) ---------- */
+const RUN_MAX = 6, RUN_KEY = 'gs3runs';
+// [ключ в kpis, заглавие bg, заглавие en, форматиране, посока: low = по-добро е по-ниско]
+const RUN_COLS = [
+  ['co2', 'CO₂ g/kWh', 'CO₂ g/kWh', v => fmt(v, 0), 'low'],
+  ['res', 'ВЕИ %', 'RES %', v => fmt(v, 0), 'high'],
+  ['unPct', 'Недостиг %', 'Unserved %', v => v < 0.05 ? '0' : fmt(v, 2), 'low'],
+  ['cost', 'Цена €/MWh', 'Cost €/MWh', v => fmt(v, 0), 'low'],
+  ['impTWh', 'Внос TWh', 'Imports TWh', v => fmt(v, 1), 'low'],
+  ['curtTWh', 'Отрязано TWh', 'Curtailed TWh', v => fmt(v, 2), 'low'],
+  ['dust', 'PM прах t', 'PM dust t', v => fmt(v, 0), 'low'],
+  ['land', 'Земя ha', 'Land ha', v => fmt(v, 0), 'low']
+];
+let runs = [], lastPreset = null;
+
+function persistRuns() {
+  try { localStorage.setItem(RUN_KEY, JSON.stringify(runs)); } catch (e) { /* блокиран localStorage — работим в паметта */ }
+}
+function loadRunsFromStorage() {
+  try {
+    const a = JSON.parse(localStorage.getItem(RUN_KEY) || '[]');
+    runs = Array.isArray(a) ? a.filter(r => r && r.state && r.k && r.name).slice(-RUN_MAX) : [];
+  } catch (e) { runs = []; }
+}
+function saveRun() {
+  const kp = kpis(simulate(state), state);
+  const st = Object.assign({}, state);
+  const P = lastPreset != null ? PRESETS[lastPreset].set : null;
+  const pi = P && Object.keys(P).every(key => st[key] === P[key]) ? lastPreset : -1;
+  const n = pi < 0 ? 1 + Math.max(0, ...runs.filter(r => r.preset < 0).map(r => r.n || 0)) : 0;
+  const name = pi >= 0 ? { bg: PRESETS[pi].bg, en: PRESETS[pi].en }
+    : { bg: 'Собствен ' + n, en: 'Custom ' + n };
+  const pick = {};
+  RUN_COLS.forEach(c => { pick[c[0]] = kp[c[0]]; });
+  runs.push({ preset: pi, n, name, state: st, k: pick });
+  while (runs.length > RUN_MAX) runs.shift();
+  persistRuns(); renderRuns();
+  return runs[runs.length - 1];
+}
+function loadRun(i) {
+  const run = runs[i]; if (!run) return;
+  Object.assign(state, run.state);
+  lastPreset = run.preset >= 0 ? run.preset : null;
+  syncUI(); refresh();
+}
+function clearRuns() {
+  runs = []; persistRuns(); renderRuns();
+}
+function renderRuns() {
+  const bg = lang === 'bg';
+  $('#runTitle').textContent = bg ? 'Сравнение на сценарии' : 'Scenario comparison';
+  $('#btnSaveRun').textContent = bg ? 'Запази сценария' : 'Save this run';
+  $('#btnClearRuns').textContent = bg ? 'Изчисти' : 'Clear';
+  $('#runHint').textContent = runs.length ? '' : (bg
+    ? 'Запази настройките, промени слайдерите или сценарий и запази отново.'
+    : 'Save the settings, change sliders or a preset, then save again.');
+  $('#runTable thead').innerHTML = `<tr><th>${bg ? 'Сценарий' : 'Scenario'}</th>` +
+    RUN_COLS.map(c => `<th>${bg ? c[1] : c[2]}</th>`).join('') + `<th></th></tr>`;
+  const best = {};
+  if (runs.length >= 2) RUN_COLS.forEach(c => {
+    const vals = runs.map(r => r.k[c[0]]);
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    if (lo !== hi) best[c[0]] = c[4] === 'low' ? lo : hi;
+  });
+  $('#runTable tbody').innerHTML = runs.map((r, i) => {
+    const cells = RUN_COLS.map(c => {
+      const v = r.k[c[0]], isBest = best[c[0]] !== undefined && v === best[c[0]];
+      return `<td class="num${isBest ? ' runbest' : ''}">${c[3](v)}</td>`;
+    }).join('');
+    return `<tr><td><b>${bg ? r.name.bg : r.name.en}</b><br><small>${r.state.year} · ${bg ? 'изход' : 'exit'} ${r.state.exitYear}</small></td>` +
+      `${cells}<td><button class="pbtn small" data-load="${i}">${bg ? 'Зареди' : 'Load'}</button></td></tr>`;
+  }).join('');
+}
+function initRuns() {
+  loadRunsFromStorage();
+  $('#btnSaveRun').addEventListener('click', () => saveRun());
+  $('#btnClearRuns').addEventListener('click', () => clearRuns());
+  $('#runTable tbody').addEventListener('click', e => {
+    const b = e.target.closest('[data-load]'); if (b) loadRun(+b.dataset.load);
+  });
+  Object.assign(window.GS3, { saveRun, runs: () => runs.slice(), clearRuns, loadRun });
+  renderRuns();
+}
+
 /* ---------- boot ---------- */
 function refresh() {
   RES = simulate(state); K = kpis(RES, state);
@@ -524,10 +612,12 @@ const PRESETS = [
   { bg: 'Изход 2035', en: 'Exit 2035', set: { year: 2035, exitYear: 2035, solarGW: 8, windMW: 2000, battGWh: 6, smrMW: 0, impCap: 2000, hpShare: 25, dunkel: false, export: true, psh: true } },
   { bg: 'Изход 2030 + SMR', en: 'Exit 2030 + SMR', set: { year: 2030, exitYear: 2030, solarGW: 7, windMW: 1600, battGWh: 5, smrMW: 1000, impCap: 2000, hpShare: 25, dunkel: false, export: true, psh: true } },
   { bg: 'Тъмна тишина', en: 'Dark doldrums', set: { year: 2038, exitYear: 2038, solarGW: 6, windMW: 1500, battGWh: 4, smrMW: 0, impCap: 1500, hpShare: 30, dunkel: true, export: true, psh: true } },
-  { bg: '100% ВЕИ + склад', en: '100% RES + storage', set: { year: 2040, exitYear: 2035, solarGW: 20, windMW: 6000, battGWh: 20, smrMW: 0, impCap: 0, hpShare: 20, dunkel: false, export: true, psh: true } }
+  { bg: '100% ВЕИ + склад', en: '100% RES + storage', set: { year: 2040, exitYear: 2035, solarGW: 20, windMW: 6000, battGWh: 20, smrMW: 0, impCap: 0, hpShare: 20, dunkel: false, export: true, psh: true } },
+  { bg: 'Зимен пик, слаб внос', en: 'Winter peak, weak imports', set: { year: 2030, exitYear: 2038, solarGW: 3.9, windMW: 702, battGWh: 1.4, smrMW: 0, impCap: 500, hpShare: 60, dunkel: true, export: true, psh: true } },
+  { bg: 'Пролет, обед, без износ', en: 'Spring noon, no export', set: { year: 2030, exitYear: 2038, solarGW: 12, windMW: 702, battGWh: 1.4, smrMW: 0, impCap: 2000, hpShare: 15, dunkel: false, export: false, psh: true } }
 ];
 function applyPreset(i) {
-  Object.assign(state, PRESETS[i].set); syncUI(); refresh();
+  Object.assign(state, PRESETS[i].set); lastPreset = i; syncUI(); refresh();
   $('#presetDesc').textContent = tipsFor(lang)['preset' + i];
 }
 
@@ -562,7 +652,7 @@ function boot() {
     lang = lang === 'bg' ? 'en' : 'bg'; $('#langBtn').textContent = lang === 'bg' ? 'EN' : 'BG';
     $$('[data-k]').forEach(e => { const v = lang === 'bg' ? BGK[e.dataset.k] : EN[e.dataset.k]; if (v != null) e.textContent = v; });
     $$('.presetbtn').forEach((b, i) => b.textContent = lang === 'bg' ? PRESETS[i].bg : PRESETS[i].en);
-    document.documentElement.lang = lang; refresh();
+    document.documentElement.lang = lang; refresh(); renderRuns();
   });
   $('#fullBtn').addEventListener('click', () => document.body.classList.toggle('present'));
   $('#exitPresent').addEventListener('click', () => document.body.classList.remove('present'));
@@ -585,6 +675,7 @@ function boot() {
     set: (k, v) => { state[k] = v; syncUI(); refresh(); },
     setHour: v => { hourIdx = v; $('#scrub').value = String(v); renderScene(v); },
     get result() { return RES; }, get k() { return K; } };
+  initRuns();
 }
 let playing = false, raf = null;
 function playLoop() {

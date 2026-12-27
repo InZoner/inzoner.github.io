@@ -6,7 +6,19 @@
 <title>GreenShift · Ниво 2 — Град</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232fd27e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css?v=24">
-</head>
+<style>
+.co2box{margin-top:10px;padding-top:8px;border-top:1px solid #223040}
+.co2head{font-size:12px;color:#c9d6e2}
+.co2hint{font-size:11px;color:#8fa0b1;margin-top:2px}
+.co2strip{display:grid;grid-template-columns:repeat(168,minmax(0,1fr));height:26px;margin-top:6px;border-radius:4px;overflow:hidden;background:#0d1520}
+.co2cell{min-width:0;height:100%}
+.co2day{box-shadow:inset 1px 0 0 rgba(0,0,0,.55)}
+.co2legend{font-size:11px;color:#8fa0b1;margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.co2sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.co2note{font-style:italic;opacity:.8}
+.co2cap{font-size:12px;color:#e6eef6;margin-top:6px}
+.co2credit{font-size:10px;color:#6b7b8c;margin-top:3px;font-style:italic}
+</style></head>
 <body class="lvl2">
 <header class="topbar">
   <div class="brand"><span class="dot"></span>GreenShift</div>
@@ -221,6 +233,8 @@
       <button class="pbtn small presetbtn" data-tip="preset1">Изход от въглищата</button>
       <button class="pbtn small presetbtn" data-tip="preset2">Дункелфлауте</button>
       <button class="pbtn small presetbtn" data-tip="preset3">100% ВЕИ опит</button>
+      <button class="pbtn small presetbtn" data-tip="preset4">РЕС ограничаване</button>
+      <button class="pbtn small presetbtn" data-tip="preset5">Нощен арбитраж</button>
     </div>
     <div id="presetDesc" class="presetdesc">Днес: 60 MW въглища, 60 MW газ, 60 MWp PV, внос до 80 MW. Мръсна, но сигурна.</div>
     <div class="ctitle" style="margin-top:10px"><span data-k="missions">Мисии</span><button class="info" data-tip="missions" aria-label="i">i</button></div>
@@ -245,6 +259,14 @@
     <h3 data-k="weektitle">Седмица — производство и товар (MW)</h3>
     <svg id="weekChart" viewBox="0 0 900 240" preserveAspectRatio="none"></svg>
     <div class="legend" id="weekLegend"></div>
+    <div class="co2box">
+      <div class="co2head" id="co2Title">Въглероден интензитет по час — седмицата (g CO₂/kWh)</div>
+      <div class="co2hint" id="co2Hint">Кога да зареждаш EV или да пускаш термопомпата: търси зелените часове.</div>
+      <div id="co2Strip" class="co2strip" role="img" aria-label="Въглероден интензитет по час през седмицата"></div>
+      <div class="co2legend" id="co2Legend"></div>
+      <div class="co2cap" id="co2Caption"></div>
+      <div class="co2credit" id="co2Credit">Idea: NESO Carbon Intensity</div>
+    </div>
   </div>
   <div class="chartcard">
     <h3 data-k="freqtitle">Честота — островен RoCoF при загуба на най-голям блок (Hz/s)</h3>
@@ -290,5 +312,6 @@
 <script src="data.js?v=20"></script>
 <script src="icons.js?v=20"></script>
 <script src="city.js?v=24"></script>
+<script src="learn-goals.js?v=1"></script>
 </body>
 </html>

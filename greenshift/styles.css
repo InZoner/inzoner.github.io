@@ -330,9 +330,12 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px}
 .fgrp.off{display:none}
 .ease{transition:all var(--dur-set) var(--ease)}
 @media (prefers-reduced-motion: reduce){
-  #flows circle,#flowsGlow circle,#windBlades{animation:none !important;transition:none !important}
+  /* moving dots freeze at their own spacing: JS sets --k = i/n per dot */
+  #flows circle,#flowsGlow circle,#importParticles circle{animation:none !important;transition:none !important;offset-distance:calc(var(--k,0) * 100%)}
+  #windBlades{animation:none !important;transition:none !important}
+  .smk{animation:none !important;transform:translate(0,calc(var(--k,0) * -72px))}
   .fgrp.off{display:block}
-  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }
 
 /* L3 interconnectors: energy visibly moving along the line, CSS only */
