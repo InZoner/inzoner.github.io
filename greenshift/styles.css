@@ -735,8 +735,13 @@ body.present .slabel{font-size:14px;line-height:19px}
 /* ---------- G5 (e2e findings) ---------- */
 /* a [hidden] element stays hidden even when a component rule sets display (L1 CAPEX row showed four "—") */
 [hidden]{display:none!important}
-/* big KPI figures: Spectral's tall glyph box overflowed the 1.0 line box by 9–11 px (scrollHeight > clientHeight);
-   a baseline flex row keeps the figure inside its box without changing its size or position */
-.metrics .m.big .mval{display:flex;align-items:baseline}
+/* big KPI figures: Spectral's font content area is ~1.5em, so at line-height:1 the text fragment hangs .25em
+   below the line box (measured 11 px at 44 px, 9 px at 34 px -> scrollHeight > clientHeight). The flex row alone
+   did not change that (G5b probe). A bottom padding of .26em that is cancelled by an equal negative margin makes
+   the box contain the glyph area: figure position and tile height are unchanged (probe: 132.8 px / 104.2 px). */
+.metrics .m.big .mval{display:flex;align-items:baseline;padding-bottom:.26em;margin-bottom:-.26em}
 .metrics .m.big .mval>.u,.metrics .m.big .mval>.sp{white-space:pre}
+/* G5b: a tooltip is read-only; it opened 8 px below its ⓘ and covered the ⓘ of the next KPI row (L2: tip of
+   #2 at y 282–363 over the ⓘ of #3 at y 294), so a tap on that ⓘ hit the tooltip instead. It never takes the pointer. */
+.tip{pointer-events:none}
 .metrics .m.big .mval .u{position:relative;top:-.15em;vertical-align:baseline}

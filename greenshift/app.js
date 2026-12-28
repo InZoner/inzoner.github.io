@@ -785,6 +785,7 @@ function toggleLang(){lang=lang==='bg'?'en':'bg';$('#langBtn').textContent=lang=
   $$('[data-k]').forEach(el=>{const k=el.dataset.k;el.textContent=(lang==='en'&&LANG.en[k])?LANG.en[k]:(ORIG[k]||el.textContent);});
   document.documentElement.lang=lang;   // G5: ui-common (clock, axis, a11y names) reads the page language from here
   const d=$('#presetDesc'); if(d&&lastPresetL1!=null)d.textContent=(TIPS[lang]||TIPS.bg)['preset'+lastPresetL1];
+  $('#vIns').textContent=tr(INS_LABEL[state.ins],INS_LABEL_EN[state.ins]);   // G5b: the insulation word is not a data-k node
   hideTip();refreshAll();}
 const seedI18n=()=>$$('[data-k]').forEach(el=>ORIG[el.dataset.k]=el.textContent);
 

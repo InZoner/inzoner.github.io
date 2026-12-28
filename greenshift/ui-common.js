@@ -184,7 +184,10 @@
     const D = window.GS_I18N_EN || {};
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n; (n = tw.nextNode());) {
-      const p = n.parentElement; if (!p || p.closest('script,style,[data-k],[data-k2],[data-k3]')) continue;
+      // G5b: data-k nodes are included too. A page handler that has no EN entry for a key leaves the Bulgarian
+      // text in place (L2 gmSync/wxCold…, L3 pshSoc/battSoc); a node the handler did rewrite holds English, which is
+      // never a dictionary key, and on the way back the handler writes a fresh node, so the stale WeakMap entry is inert.
+      const p = n.parentElement; if (!p || p.closest('script,style')) continue;
       if (lang === 'en') {
         const raw = n.textContent, key = raw.replace(/\s+/g, ' ').trim();
         if (key && D[key] && !orig.has(n)) { orig.set(n, raw); n.textContent = raw.match(/^\s*/)[0] + D[key] + raw.match(/\s*$/)[0]; }

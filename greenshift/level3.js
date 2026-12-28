@@ -372,12 +372,12 @@ function renderMetrics() {
   $('#mLand').textContent = fmt(K.land, 0) + ' ha';
   $('#mWater').textContent = fmt(K.water, 0) + ' m³';
   $('#mWaste').textContent = fmt(K.waste, 1) + ' t';
-  if (pin) renderCompare();
+  renderCompare();   // G5b: also the empty state, so a language switch cannot leave the [data-k] HTML hint behind
 }
 
 function renderMissions() {
   const ms = [
-    { ok: K.unPct < 0.5, t: lang === 'bg' ? 'Без недостиг (< 0,5 %)' : 'No unserved energy (< 0.5 %)' },
+    { ok: K.unPct < 0.5, t: lang === 'bg' ? 'Без недостиг (< 0,5 %)' : 'No unserved energy (< 0,5 %)' },
     { ok: K.co2 < 100, t: lang === 'bg' ? 'Под 100 g CO₂/kWh' : 'Under 100 g CO₂/kWh' },
     { ok: state.exitYear <= 2035 && K.coalTWh < 0.05, t: lang === 'bg' ? 'Изход от въглищата до 2035' : 'Coal exit by 2035' }
   ];
