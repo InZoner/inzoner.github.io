@@ -312,6 +312,7 @@ function renderMetrics(){
 let cur={},fanRot=0,windRot=0,curIdx=0;
 function updateLive(){
   const i0=clamp(Math.round(state.hour),0,N-1);
+  curIdx=i0;   // G7: syncFlows()/rateFor() read curIdx right after this; waiting for rAF loop() left particles one step behind
   const pv=Y.pv[i0],wind=Y.wind[i0],hp=Y.hpEl[i0],load=Y.load[i0];
   const gI=Y.impArr[i0],gE=Y.expArr[i0],v2g=Y.v2gArr[i0]||0;
   cur={pv,wind,hp,load,imp:gI,exp:gE,soc:Y.socArr[i0],ev:Y.evArr[i0]*100,

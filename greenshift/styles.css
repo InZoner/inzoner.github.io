@@ -691,6 +691,9 @@ body .lg-panel>summary{font-family:var(--font-display);font-weight:500;font-size
 /* projector mode: drop the control column, keep canvas + readings */
 body.present .desk{max-width:none;grid-template-columns:minmax(0,1fr) 400px;
   grid-template-rows:auto auto auto 1fr;grid-template-areas:"scene notes" "time notes" "charts notes" ". notes"}
+/* G7: `.desk>.controlsbar:not(.timebar){display:block}` (0,3,0) beat `body.present .controlsbar` (0,2,1) on L1,
+   whose <body> has no level class; this (0,4,1) rule hides the control column on every level */
+body.present .desk>.controlsbar:not(.timebar){display:none}
 body.present .desk .panel{position:static;max-height:none}
 body.present .desk .panel .m.big .mval{font-size:56px}
 @media (max-width:899px){ body.present .desk{display:flex} }
